@@ -3,6 +3,7 @@
 namespace Spatie\LaravelData\Tests;
 
 use DateTime;
+use Illuminate\Support\Facades\Route;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Lazy;
@@ -85,7 +86,7 @@ class DataTest extends TestCase
     /** @test */
     public function it_can_include_a_nested_lazy_property()
     {
-        $data = new class(Lazy::create(fn () => LazyData::create('Hello')), Lazy::create(fn () => LazyData::collection([ 'is', 'it', 'me', 'your', 'looking', 'for', ])), ) extends Data {
+        $data = new class(Lazy::create(fn () => LazyData::create('Hello')), Lazy::create(fn () => LazyData::collection([ 'is', 'it', 'me', 'your', 'looking', 'for', ])),) extends Data {
             public function __construct(
                 public Lazy | LazyData $data,
                 /** @var \Spatie\LaravelData\Tests\Fakes\LazyData[] */
@@ -330,7 +331,7 @@ class DataTest extends TestCase
     /** @test */
     public function it_can_get_the_data_object_without_transforming()
     {
-        $data = new class($dataObject = new SimpleData('Test'), $dataCollection = SimpleData::collection([ new SimpleData('A'), new SimpleData('B'), ]), Lazy::create(fn () => new SimpleData('Lazy')), 'Test', $transformable = new DateTime('16 may 1994'), ) extends Data {
+        $data = new class($dataObject = new SimpleData('Test'), $dataCollection = SimpleData::collection([ new SimpleData('A'), new SimpleData('B'), ]), Lazy::create(fn () => new SimpleData('Lazy')), 'Test', $transformable = new DateTime('16 may 1994'),) extends Data {
             public function __construct(
                 public SimpleData $data,
                 public DataCollection $dataCollection,
@@ -396,5 +397,18 @@ class DataTest extends TestCase
             'company' => 'Spatie',
             'alt_name' => 'Freek from Spatie',
         ], $transformed);
+    }
+
+    /** @test */
+    public function it_can_validate()
+    {
+        $this->withoutExceptionHandling();
+
+        Route::get('/example-route', function (SimpleData $data) {
+            dd($data);
+        });
+
+        $this->get('/example-route')
+            ->assertStatus(123);
     }
 }
