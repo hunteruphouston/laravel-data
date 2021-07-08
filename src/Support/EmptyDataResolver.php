@@ -46,7 +46,8 @@ class EmptyDataResolver
         if ($this->class->hasMethod('__construct')) {
             $defaultConstructorProperties = collect($this->class->getMethod('__construct')
                 ->getParameters())
-                ->filter(function (ReflectionParameter $parameter) {
+                ->filter(
+                    function (ReflectionParameter $parameter) {
                         return $parameter->isPromoted() && $parameter->isDefaultValueAvailable();
                     }
                 )
