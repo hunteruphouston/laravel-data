@@ -44,7 +44,7 @@ class DataCollectionTransformer
             : $this->items->all();
     }
 
-    protected function transformCollection(array $items): array
+    private function transformCollection(array $items): array
     {
         $items = array_map($this->transformItemClosure(), $items);
 
@@ -57,7 +57,7 @@ class DataCollectionTransformer
             : $items;
     }
 
-    protected function transformItemClosure(): Closure
+    private function transformItemClosure(): Closure
     {
         return function (mixed $item) {
             $item = $item instanceof Data
@@ -72,7 +72,7 @@ class DataCollectionTransformer
         };
     }
 
-    protected function wrapPaginatedArray(array $paginated): array
+    private function wrapPaginatedArray(array $paginated): array
     {
         return [
             'data' => $paginated['data'],

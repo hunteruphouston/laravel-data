@@ -63,7 +63,7 @@ class DataTypeScriptTransformer extends DtoTransformer
         );
     }
 
-    protected function isPropertyLazy(ReflectionProperty $property): bool
+    private function isPropertyLazy(ReflectionProperty $property): bool
     {
         $type = $property->getType();
 

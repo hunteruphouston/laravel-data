@@ -3,6 +3,7 @@
 namespace Spatie\LaravelData\Tests;
 
 use DateTime;
+use Illuminate\Support\Facades\Route;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Lazy;
@@ -310,7 +311,7 @@ class DataTest extends TestCase
             }
         };
 
-        $this->assertEquals(['date' => '1994-05-16 00:00:00'], $data->toArray());
+        $this->assertEquals(['date' => '1994-05-16T00:00:00+00:00'], $data->toArray());
     }
 
     /** @test */
