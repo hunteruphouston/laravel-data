@@ -5,14 +5,13 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Max implements DataValidationAttribute
+class Max implements ValidationAttribute
 {
-    public function __construct(public int $length)
-    {
-    }
+    public function __construct(private int $value)
+{}
 
     public function getRules(): array
     {
-        return ["max:{$this->length}"];
+        return ['max:' . $this->value];
     }
 }
