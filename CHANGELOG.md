@@ -2,6 +2,10 @@
 
 All notable changes to `laravel-data-resource` will be documented in this file.
 
+## 1.0.4 - 2021-11-04
+
+- revert allow ignoring with a closure within a unique rule
+
 ## 1.0.3 - 2021-11-02
 
 - allow ignoring with a closure within a unique rule
