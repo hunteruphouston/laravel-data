@@ -5,7 +5,6 @@ namespace Spatie\LaravelData\Casts;
 use DateTimeInterface;
 use Spatie\LaravelData\Exceptions\CannotCastDate;
 use Spatie\LaravelData\Support\DataProperty;
-use Throwable;
 
 class DateTimeInterfaceCast implements Cast
 {
@@ -25,12 +24,8 @@ class DateTimeInterfaceCast implements Cast
             return Uncastable::create();
         }
 
-        /** @var \DateTime|\DateTimeImmutable $type */
-        try {
-            $datetime = $type::createFromFormat($format, $value);
-        } catch (Throwable $e) {
-            $datetime = false;
-        }
+        /** @var \DateTime|\DateTimeImmutable $name */
+        $datetime = $type::createFromFormat($format, $value);
 
         if ($datetime === false) {
             throw CannotCastDate::create($format, $type, $value);
