@@ -15,13 +15,12 @@ class DataValidatorResolver
     /** @param class-string<\Spatie\LaravelData\Data> $dataClass */
     public function execute(string $dataClass, Arrayable|array $payload): Validator
     {
-        $payload = $payload instanceof Arrayable ? $payload->toArray() : $payload;
         $rules = app(DataValidationRulesResolver::class)
-            ->execute($dataClass, $payload)
+            ->execute($dataClass)
             ->toArray();
 
         $validator = ValidatorFacade::make(
-            $payload,
+            $payload instanceof Arrayable ? $payload->toArray() : $payload,
             $rules,
             method_exists($dataClass, 'messages') ? app()->call([$dataClass, 'messages']) : [],
             method_exists($dataClass, 'attributes') ? app()->call([$dataClass, 'attributes']) : []

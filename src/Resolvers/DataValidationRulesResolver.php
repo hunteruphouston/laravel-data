@@ -12,22 +12,20 @@ class DataValidationRulesResolver
     {
     }
 
-    public function execute(string $class, array $payload = [], bool $nullable = false): Collection
+    public function execute(string $class, bool $nullable = false): Collection
     {
         $resolver = app(DataPropertyValidationRulesResolver::class);
 
         $overWrittenRules = [];
         /** @var class-string<\Spatie\LaravelData\Data> $class */
         if (method_exists($class, 'rules')) {
-            $overWrittenRules = app()->call([$class, 'rules'], [
-                'payload' => $payload,
-            ]);
+            $overWrittenRules = app()->call([$class, 'rules']);
         }
 
         return $this->dataConfig->getDataClass($class)
             ->properties()
             ->reject(fn (DataProperty $property) => array_key_exists($property->name(), $overWrittenRules) || ! $property->shouldValidateProperty())
-            ->mapWithKeys(fn (DataProperty $property) => $resolver->execute($property, $payload, $nullable))
+            ->mapWithKeys(fn (DataProperty $property) => $resolver->execute($property, $nullable))
             ->merge($overWrittenRules);
     }
 }
