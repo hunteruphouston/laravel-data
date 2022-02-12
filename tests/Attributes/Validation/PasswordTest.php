@@ -23,6 +23,7 @@ class PasswordTest extends TestCase
 
         foreach ($expectedConfig as $key => $expected) {
             $prop = $clazz->getProperty($key);
+            $prop->setAccessible(true);
             $actual = $prop->getValue($rule);
 
             $this->assertSame($expected, $actual);
@@ -46,7 +47,7 @@ class PasswordTest extends TestCase
         ];
 
         yield 'uncompromised' => [
-            'setDefaults' => fn () => ValidationPassword::defaults(fn () => ValidationPassword::min(69)->uncompromised(7)),
+            'setDefaults' => fn() => ValidationPassword::defaults(fn () => ValidationPassword::min(69)->uncompromised(7)),
             'expectedConfig' => [
                 'min' => 69,
                 'uncompromised' => true,
