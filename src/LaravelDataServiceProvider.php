@@ -2,6 +2,7 @@
 
 namespace Spatie\LaravelData;
 
+use Illuminate\Http\Request;
 use Spatie\LaravelData\Support\DataConfig;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
@@ -23,14 +24,14 @@ class LaravelDataServiceProvider extends PackageServiceProvider
         );
 
         /** @psalm-suppress UndefinedInterfaceMethod */
-        $this->app->beforeResolving(Data::class, function ($class, $parameters, $app) {
-            if ($app->has($class)) {
+        $this->app->beforeResolving(Data::class, function ($class) {
+            if ($this->app->has($class)) {
                 return;
             }
 
-            $app->bind(
+            $this->app->bind(
                 $class,
-                fn ($container) => $class::from($container['request'])
+                fn () => $class::from($this->app->make(Request::class)),
             );
         });
     }
