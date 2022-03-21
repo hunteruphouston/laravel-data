@@ -22,8 +22,8 @@ class DataValidatorResolver
         $validator = ValidatorFacade::make(
             $payload instanceof Arrayable ? $payload->toArray() : $payload,
             $rules,
-            method_exists($dataClass, 'messages') ? app()->call([$dataClass, 'messages']) : [],
-            method_exists($dataClass, 'attributes') ? app()->call([$dataClass, 'attributes']) : []
+            $dataClass::messages(),
+            $dataClass::attributes()
         );
 
         $dataClass::withValidator($validator);
