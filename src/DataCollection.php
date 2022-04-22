@@ -40,24 +40,26 @@ class DataCollection implements Responsable, Arrayable, Jsonable, JsonSerializab
 
     private ?Closure $filter = null;
 
-    /** @var Enumerable<array-key, TValue>|CursorPaginator<TValue>|Paginator */
-    private Enumerable|CursorPaginator|Paginator $items;
+    /** @var Enumerable<array-key, TValue> */
+    private Enumerable $items;
 
     /**
      * @param class-string<\Spatie\LaravelData\Data> $dataClass
-     * @param array|Enumerable<array-key, TValue>|CursorPaginator<TValue>|Paginator $items
+     * @param array|Enumerable<array-key, TValue>|DataCollection $items
      */
     public function __construct(
         public readonly string $dataClass,
-        Enumerable|array|CursorPaginator|Paginator|DataCollection $items
+        Enumerable|array|DataCollection $items
     ) {
-        $this->items = match (true) {
+        $items = match (true) {
             is_array($items) => new Collection($items),
             $items instanceof DataCollection => $items->toCollection(),
             default => $items
         };
 
-        $this->ensureAllItemsAreData();
+        $this->items = $items->map(
+            fn($item) => $item instanceof $this->dataClass ? $item : $this->dataClass::from($item)
+        );
     }
 
     /**
@@ -85,13 +87,11 @@ class DataCollection implements Responsable, Arrayable, Jsonable, JsonSerializab
     }
 
     /**
-     * @return array<array-key, TValue>|CursorPaginator<TValue>|Paginator
+     * @return array<array-key, TValue>
      */
-    public function items(): array|CursorPaginator|Paginator
+    public function items(): array
     {
-        return $this->isPaginated()
-            ? $this->items
-            : $this->items->all();
+        return $this->items->all();
     }
 
     /**
@@ -142,14 +142,7 @@ class DataCollection implements Responsable, Arrayable, Jsonable, JsonSerializab
     /** @return \Illuminate\Support\Enumerable<array-key, TValue> */
     public function toCollection(): Enumerable
     {
-        if ($this->isPaginated()) {
-            throw InvalidDataCollectionModification::cannotCastToCollection();
-        }
-
-        /** @var \Illuminate\Support\Enumerable $items */
-        $items = $this->items;
-
-        return $items;
+        return $this->items;
     }
 
     /**  @return \ArrayIterator<array-key, array> */
@@ -191,7 +184,7 @@ class DataCollection implements Responsable, Arrayable, Jsonable, JsonSerializab
      */
     public function offsetSet($offset, $value): void
     {
-        if ($this->isPaginated() || $this->items instanceof LazyCollection) {
+        if ($this->items instanceof LazyCollection) {
             throw InvalidDataCollectionModification::cannotSetItem();
         }
 
@@ -209,16 +202,11 @@ class DataCollection implements Responsable, Arrayable, Jsonable, JsonSerializab
      */
     public function offsetUnset($offset): void
     {
-        if ($this->isPaginated() || $this->items instanceof LazyCollection) {
+        if ($this->items instanceof LazyCollection) {
             throw InvalidDataCollectionModification::cannotUnSetItem();
         }
 
         $this->items->offsetUnset($offset);
-    }
-
-    public function isPaginated(): bool
-    {
-        return $this->items instanceof CursorPaginator || $this->items instanceof Paginator;
     }
 
     public static function castUsing(array $arguments)
@@ -228,14 +216,5 @@ class DataCollection implements Responsable, Arrayable, Jsonable, JsonSerializab
         }
 
         return new DataCollectionEloquentCast(current($arguments));
-    }
-
-    protected function ensureAllItemsAreData()
-    {
-        $closure = fn ($item) => $item instanceof $this->dataClass ? $item : $this->dataClass::from($item);
-
-        $this->items = $this->isPaginated()
-            ? $this->items->through($closure)
-            : $this->items->map($closure);
     }
 }
