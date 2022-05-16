@@ -13,7 +13,7 @@ return [
     'transformers' => [
         DateTimeInterface::class => \Spatie\LaravelData\Transformers\DateTimeInterfaceTransformer::class,
         \Illuminate\Contracts\Support\Arrayable::class => \Spatie\LaravelData\Transformers\ArrayableTransformer::class,
-        BackedEnum::class => Spatie\LaravelData\Transformers\EnumTransformer::class,
+        // BackedEnum::class => Spatie\LaravelData\Transformers\EnumTransformer::class,
     ],
 
     /*
@@ -22,7 +22,7 @@ return [
      */
     'casts' => [
         DateTimeInterface::class => Spatie\LaravelData\Casts\DateTimeInterfaceCast::class,
-        BackedEnum::class => Spatie\LaravelData\Casts\EnumCast::class,
+        // BackedEnum::class => Spatie\LaravelData\Casts\EnumCast::class,
     ],
 
     /*
@@ -31,17 +31,9 @@ return [
      * the type of the property.
      */
     'rule_inferrers' => [
-        Spatie\LaravelData\RuleInferrers\SometimesRuleInferrer::class,
         Spatie\LaravelData\RuleInferrers\BuiltInTypesRuleInferrer::class,
         Spatie\LaravelData\RuleInferrers\AttributesRuleInferrer::class,
         Spatie\LaravelData\RuleInferrers\NullableRuleInferrer::class,
         Spatie\LaravelData\RuleInferrers\RequiredRuleInferrer::class,
     ],
-
-    /*
-     * Data objects can be wrapped into a key like 'data' when used as a resource,
-     * this key can be set globally here for all data objects. You can pass in
-     * `null` if you want to disable wrapping.
-     */
-    'wrap' => null,
 ];

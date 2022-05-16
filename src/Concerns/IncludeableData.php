@@ -3,24 +3,23 @@
 namespace Spatie\LaravelData\Concerns;
 
 use Spatie\LaravelData\Support\PartialsParser;
-use Spatie\LaravelData\Support\PartialTrees;
 
 trait IncludeableData
 {
-    protected ?PartialTrees $partialTrees = null;
-
     protected array $includes = [];
 
     protected array $excludes = [];
 
-    protected array $only = [];
+    protected ?array $inclusionTree = null;
 
-    protected array $except = [];
+    protected ?array $exclusionTree = null;
 
-    public function withPartialTrees(
-        PartialTrees $partialTrees,
+    public function withPartialsTrees(
+        array $inclusionTree,
+        array $exclusionTree
     ): static {
-        $this->partialTrees = $partialTrees;
+        $this->inclusionTree = $inclusionTree;
+        $this->exclusionTree = $exclusionTree;
 
         return $this;
     }
@@ -39,54 +38,13 @@ trait IncludeableData
         return $this;
     }
 
-    public function only(string ...$only): static
+    public function getInclusionTree(): array
     {
-        $this->only = array_unique(array_merge($this->only, $only));
-
-        return $this;
+        return $this->inclusionTree ?? (new PartialsParser())->execute($this->includes);
     }
 
-    public function except(string ...$except): static
+    public function getExclusionTree(): array
     {
-        $this->except = array_unique(array_merge($this->except, $except));
-
-        return $this;
-    }
-
-    public function includeWhen(): array
-    {
-        return [];
-    }
-
-    public function excludeWhen(): array
-    {
-        return [];
-    }
-
-    public function getPartialTrees(): PartialTrees
-    {
-        if ($this->partialTrees) {
-            return $this->partialTrees;
-        }
-
-        $only = $this->conditionalKeys($this->only, $this->includeWhen());
-        $except = $this->conditionalKeys($this->except, $this->excludeWhen());
-
-        return new PartialTrees(
-            ! empty($this->includes) ? (new PartialsParser())->execute($this->includes) : null,
-            ! empty($this->excludes) ? (new PartialsParser())->execute($this->excludes) : null,
-            ! empty($only) ? (new PartialsParser())->execute($only) : null,
-            ! empty($except) ? (new PartialsParser())->execute($except) : null,
-        );
-    }
-
-    protected function conditionalKeys(array $array, array $conditions): array
-    {
-        return array_merge(array_keys(array_filter(
-            $conditions,
-            fn ($value) => $value instanceof \Closure
-                ? ($value)($this)
-                : $value
-        )), $array);
+        return $this->exclusionTree ?? (new PartialsParser())->execute($this->excludes);
     }
 }

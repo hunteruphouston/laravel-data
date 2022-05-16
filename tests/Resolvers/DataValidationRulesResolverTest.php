@@ -3,7 +3,6 @@
 namespace Spatie\LaravelData\Tests\Resolvers;
 
 use Illuminate\Http\Request;
-use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\WithoutValidation;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
@@ -100,7 +99,7 @@ class DataValidationRulesResolverTest extends TestCase
             #[WithoutValidation]
             public SimpleData $skip_data;
 
-            #[WithoutValidation, DataCollectionOf(SimpleData::class)]
+            #[WithoutValidation]
             public DataCollection $skip_data_collection;
 
             public ?int $age;
@@ -132,5 +131,24 @@ class DataValidationRulesResolverTest extends TestCase
         $this->assertEquals([
             'name' => ['required'],
         ], $this->resolver->execute($data::class)->all());
+    }
+
+    /** @test */
+    public function it_can_resolve_payload_when_calling_rules()
+    {
+        $data = new class () extends Data {
+            public string $name;
+
+            public static function rules(array $payload): array
+            {
+                return [
+                    'name' => $payload['name'] === 'foo' ? ['required'] : ['sometimes'],
+                ];
+            }
+        };
+
+        $this->assertEquals([
+            'name' => ['required'],
+        ], $this->resolver->execute($data::class, ['name' => 'foo'])->all());
     }
 }
