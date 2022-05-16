@@ -18,40 +18,46 @@ class DataPropertyValidationRulesResolver
 
     public function execute(DataProperty $property, array $payload = [], bool $nullable = false): Collection
     {
-        if ($property->isData() || $property->isDataCollection()) {
-            return $this->getNestedRules($property, $payload, $nullable);
+        $propertyName = $property->inputMappedName ?? $property->name;
+
+        if ($property->type->isDataObject || $property->type->isDataCollection) {
+            return $this->getNestedRules($property, $propertyName, $payload, $nullable);
         }
 
-        return collect([$property->name() => $this->getRulesForProperty($property, $nullable)]);
+        return collect([$propertyName => $this->getRulesForProperty($property, $nullable)]);
     }
 
-    private function getNestedRules(DataProperty $property, array $payload = [], bool $nullable): Collection
-    {
+    private function getNestedRules(
+        DataProperty $property,
+        string $propertyName,
+        array $payload,
+        bool $nullable
+    ): Collection {
         $prefix = match (true) {
-            $property->isData() => "{$property->name()}.",
-            $property->isDataCollection() => "{$property->name()}.*.",
+            $property->type->isDataObject => "{$propertyName}.",
+            $property->type->isDataCollection => "{$propertyName}.*.",
             default => throw new TypeError()
         };
 
-        $isNullable = $nullable || $property->isNullable();
+        $isNullable = $nullable || $property->type->isNullable;
 
         $toplevelRule = match (true) {
             $isNullable => 'nullable',
-            $property->isData() => "required",
-            $property->isDataCollection() => "present",
+            $property->type->isDataObject => "required",
+            $property->type->isDataCollection => "present",
             default => throw new TypeError()
         };
 
         return $this->dataValidationRulesResolver
             ->execute(
-                $property->dataClassName(),
+                $property->type->dataClass,
                 $payload,
-                $nullable || ($property->isData() && $property->isNullable())
+                $nullable || ($property->type->isDataObject && $property->type->isNullable)
             )
             ->mapWithKeys(fn (array $rules, string $name) => [
                 "{$prefix}{$name}" => $rules,
             ])
-            ->prepend([$toplevelRule, 'array'], $property->name());
+            ->prepend([$toplevelRule, 'array'], $propertyName);
     }
 
     private function getRulesForProperty(DataProperty $property, bool $nullable): array

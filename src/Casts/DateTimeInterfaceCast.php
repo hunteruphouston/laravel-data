@@ -15,17 +15,17 @@ class DateTimeInterfaceCast implements Cast
     ) {
     }
 
-    public function cast(DataProperty $property, mixed $value): DateTimeInterface | Uncastable
+    public function cast(DataProperty $property, mixed $value, array $context): DateTimeInterface | Uncastable
     {
         $format = $this->format ?? config('data.date_format');
 
-        $type = $this->type ?? $this->findType($property);
+        $type = $this->type ?? $property->type->findAcceptedTypeForBaseType(DateTimeInterface::class);
 
         if ($type === null) {
             return Uncastable::create();
         }
 
-        /** @var \DateTime|\DateTimeImmutable $type */
+        /** @var class-string<\DateTime|\DateTimeImmutable> $type */
         try {
             $datetime = $type::createFromFormat($format, $value);
         } catch (Throwable $e) {
@@ -33,21 +33,9 @@ class DateTimeInterfaceCast implements Cast
         }
 
         if ($datetime === false) {
-            /** @psalm-suppress InvalidCast,InvalidArgument */
             throw CannotCastDate::create($format, $type, $value);
         }
 
         return $datetime;
-    }
-
-    protected function findType(DataProperty $property): ?string
-    {
-        foreach ($property->types()->all() as $type) {
-            if (is_a($type, DateTimeInterface::class, true)) {
-                return (string) $type;
-            }
-        }
-
-        return null;
     }
 }

@@ -9,6 +9,7 @@ use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\LazyCollection;
+use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Tests\Fakes\DefaultLazyData;
 use Spatie\LaravelData\Tests\Fakes\LazyData;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
@@ -167,34 +168,26 @@ class DataCollectionTest extends TestCase
                 'A', 'B', SimpleData::from('C'), SimpleData::from('D'),
             ]),
         ];
-
-        yield "paginator" => [
-            fn () => SimpleData::collection(new LengthAwarePaginator([
-                'A', 'B', SimpleData::from('C'), SimpleData::from('D'),
-            ], 4, 15)),
-        ];
-
-        yield "cursor paginator" => [
-            fn () => SimpleData::collection(new CursorPaginator([
-                'A', 'B', SimpleData::from('C'), SimpleData::from('D'),
-            ], 4)),
-        ];
     }
 
     /** @test */
     public function it_can_dynamically_include_data_based_upon_the_request()
     {
-        $response = LazyData::collection(['Ruben', 'Freek', 'Brent'])->toResponse(request());
+        LazyData::$allowedIncludes = [''];
 
-        $includedResponse = LazyData::collection(['Ruben', 'Freek', 'Brent'])->toResponse(request()->merge([
-            'include' => 'name',
-        ]));
+        $response = LazyData::collection(['Ruben', 'Freek', 'Brent'])->toResponse(request());
 
         $this->assertEquals([
             [],
             [],
             [],
         ], $response->getData(true));
+
+        LazyData::$allowedIncludes = ['name'];
+
+        $includedResponse = LazyData::collection(['Ruben', 'Freek', 'Brent'])->toResponse(request()->merge([
+            'include' => 'name',
+        ]));
 
         $this->assertEquals(
             [
@@ -249,11 +242,9 @@ class DataCollectionTest extends TestCase
     /** @test */
     public function it_can_dynamically_exclude_data_based_upon_the_request()
     {
-        $response = DefaultLazyData::collection(['Ruben', 'Freek', 'Brent'])->toResponse(request());
+        DefaultLazyData::$allowedExcludes = [];
 
-        $excludedResponse = DefaultLazyData::collection(['Ruben', 'Freek', 'Brent'])->toResponse(request()->merge([
-            'exclude' => 'name',
-        ]));
+        $response = DefaultLazyData::collection(['Ruben', 'Freek', 'Brent'])->toResponse(request());
 
         $this->assertEquals(
             [
@@ -263,6 +254,12 @@ class DataCollectionTest extends TestCase
             ],
             $response->getData(true)
         );
+
+        DefaultLazyData::$allowedExcludes = ['name'];
+
+        $excludedResponse = DefaultLazyData::collection(['Ruben', 'Freek', 'Brent'])->toResponse(request()->merge([
+            'exclude' => 'name',
+        ]));
 
         $this->assertEquals([
             [],
@@ -394,5 +391,31 @@ class DataCollectionTest extends TestCase
 
         $this->assertEquals('[{"string":"A"},{"string":"B"},{"string":"C"}]', $collection->toJson());
         $this->assertEquals('[{"string":"A"},{"string":"B"},{"string":"C"}]', json_encode($collection));
+    }
+
+    /** @test */
+    public function it_will_cast_data_object_into_the_data_collection_objects()
+    {
+        $dataClass = new class ('') extends Data {
+            public function __construct(public string $otherString)
+            {
+            }
+
+            public static function fromSimpleData(SimpleData $simpleData): static
+            {
+                return new self($simpleData->string);
+            }
+        };
+
+        $collection = $dataClass::collection([
+            SimpleData::from('A'),
+            SimpleData::from('B'),
+        ]);
+
+        $this->assertInstanceOf($dataClass::class, $collection[0]);
+        $this->assertEquals('A', $collection[0]->otherString);
+
+        $this->assertInstanceOf($dataClass::class, $collection[1]);
+        $this->assertEquals('B', $collection[1]->otherString);
     }
 }
