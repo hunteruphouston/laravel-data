@@ -5,18 +5,19 @@ namespace Spatie\LaravelData\Casts;
 use DateTimeInterface;
 use Spatie\LaravelData\Exceptions\CannotCastDate;
 use Spatie\LaravelData\Support\DataProperty;
+use Throwable;
 
 class DateTimeInterfaceCast implements Cast
 {
     public function __construct(
-        protected null|string|array $format = null,
+        protected ?string $format = null,
         protected ?string $type = null
     ) {
     }
 
     public function cast(DataProperty $property, mixed $value, array $context): DateTimeInterface | Uncastable
     {
-        $formats = collect($this->format ?? config('data.date_format'));
+        $format = $this->format ?? config('data.date_format');
 
         $type = $this->type ?? $property->type->findAcceptedTypeForBaseType(DateTimeInterface::class);
 
@@ -24,12 +25,15 @@ class DateTimeInterfaceCast implements Cast
             return Uncastable::create();
         }
 
-        $datetime = $formats
-            ->map(fn (string $format) => rescue(fn () => $type::createFromFormat($format, $value)))
-            ->first(fn ($value) => (bool) $value);
+        /** @var class-string<\DateTime|\DateTimeImmutable> $type */
+        try {
+            $datetime = $type::createFromFormat($format, $value);
+        } catch (Throwable $e) {
+            $datetime = false;
+        }
 
-        if (! $datetime) {
-            throw CannotCastDate::create($formats->toArray(), $type, $value);
+        if ($datetime === false) {
+            throw CannotCastDate::create($format, $type, $value);
         }
 
         return $datetime;

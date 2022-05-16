@@ -2,9 +2,7 @@
 
 return [
     /*
-     * The package will use this format when working with dates. If this option
-     * is an array, it will try to convert from the first format that works,
-     * and will serialize dates using the first format from the array.
+     * The package will use this date format when working with dates through the app
      */
     'date_format' => DATE_ATOM,
 
