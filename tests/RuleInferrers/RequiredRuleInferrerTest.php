@@ -8,7 +8,6 @@ use ReflectionClass;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
-use Spatie\LaravelData\Optional;
 use Spatie\LaravelData\RuleInferrers\RequiredRuleInferrer;
 use Spatie\LaravelData\Support\DataClass;
 use Spatie\LaravelData\Support\DataProperty;
@@ -123,21 +122,10 @@ class RequiredRuleInferrerTest extends TestCase
         $this->assertEqualsCanonicalizing(['present', 'array'], $rules);
     }
 
-    public function it_wont_add_required_rules_to_undefinable_properties()
-    {
-        $dataProperty = $this->getProperty(new class () extends Data {
-            public string|Optional $string;
-        });
-
-        $rules = $this->inferrer->handle($dataProperty, []);
-
-        $this->assertEqualsCanonicalizing([], $rules);
-    }
-
     private function getProperty(object $class): DataProperty
     {
         $dataClass = DataClass::create(new ReflectionClass($class));
 
-        return $dataClass->properties->first();
+        return $dataClass->properties()[0];
     }
 }

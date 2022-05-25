@@ -17,13 +17,11 @@ class EmptyDataResolver
     {
         $dataClass = $this->dataConfig->getDataClass($class);
 
-        return $dataClass->properties->reduce(function (array $payload, DataProperty $property) use ($extra) {
-            $name = $property->outputMappedName ?? $property->name;
-
-            if ($property->hasDefaultValue) {
-                $payload[$name] = $property->defaultValue;
+        return $dataClass->properties()->reduce(function (array $payload, DataProperty $property) use ($extra) {
+            if ($property->hasDefaultValue()) {
+                $payload[$property->name()] = $property->defaultValue();
             } else {
-                $payload[$name] = $extra[$property->name] ?? $this->getValueForProperty($property);
+                $payload[$property->name()] = $extra[$property->name()] ?? $this->getValueForProperty($property);
             }
 
             return $payload;
@@ -32,27 +30,30 @@ class EmptyDataResolver
 
     private function getValueForProperty(DataProperty $property): mixed
     {
-        if ($property->type->isMixed) {
+        if ($property->types()->isEmpty()) {
             return null;
         }
 
-        if ($property->type->count() > 1) {
+        if ($property->types()->count() > 1) {
             throw DataPropertyCanOnlyHaveOneType::create($property);
         }
 
-        if ($property->type->acceptsType('array')) {
+        $type = $property->types()->first();
+
+        if ($type === 'array') {
             return [];
         }
 
-        if ($property->type->isDataObject) {
-            return $property->type->dataClass::empty();
+        if ($property->isData()) {
+            /** @var \Spatie\LaravelData\Data $type */
+            return $type::empty();
         }
 
-        if ($property->type->isDataCollection) {
+        if ($property->isDataCollection()) {
             return [];
         }
 
-        if ($property->type->findAcceptedTypeForBaseType(Traversable::class) !== null) {
+        if (is_a($type, Traversable::class, true)) {
             return [];
         }
 

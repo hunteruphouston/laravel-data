@@ -10,27 +10,27 @@ class BuiltInTypesRuleInferrer implements RuleInferrer
 {
     public function handle(DataProperty $property, array $rules): array
     {
-        if ($property->type->acceptsType('int')) {
+        if ($property->types()->canBe('int')) {
             $rules[] = 'numeric';
         }
 
-        if ($property->type->acceptsType('string')) {
+        if ($property->types()->canBe('string')) {
             $rules[] = 'string';
         }
 
-        if ($property->type->acceptsType('bool')) {
+        if ($property->types()->canBe('bool')) {
             $rules[] = 'boolean';
         }
 
-        if ($property->type->acceptsType('float')) {
+        if ($property->types()->canBe('float')) {
             $rules[] = 'numeric';
         }
 
-        if ($property->type->acceptsType('array')) {
+        if ($property->types()->canBe('array')) {
             $rules[] = 'array';
         }
 
-        if ($enumClass = $property->type->findAcceptedTypeForBaseType(BackedEnum::class)) {
+        if ($enumClass = $property->types()->getImplementedType(BackedEnum::class)) {
             $rules[] = new Enum($enumClass);
         }
 

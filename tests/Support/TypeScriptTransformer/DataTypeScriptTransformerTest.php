@@ -7,7 +7,6 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Lazy;
-use Spatie\LaravelData\Optional;
 use Spatie\LaravelData\Support\TypeScriptTransformer\DataTypeScriptTransformer;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
 use Spatie\LaravelData\Tests\TestCase;
@@ -20,10 +19,9 @@ class DataTypeScriptTransformerTest extends TestCase
     {
         $config = TypeScriptTransformerConfig::create();
 
-        $data = new class (null, Optional::create(), 42, true, 'Hello world', 3.14, ['the', 'meaning', 'of', 'life'], Lazy::create(fn () => 'Lazy'), SimpleData::from('Simple data'), SimpleData::collection([]), SimpleData::collection([]), SimpleData::collection([])) extends Data {
+        $data = new class (null, 42, true, 'Hello world', 3.14, ['the', 'meaning', 'of', 'life'], Lazy::create(fn () => 'Lazy'), SimpleData::from('Simple data'), SimpleData::collection([]), SimpleData::collection([]), SimpleData::collection([])) extends Data {
             public function __construct(
                 public null|int $nullable,
-                public Optional | int $undefineable,
                 public int $int,
                 public bool $bool,
                 public string $string,
@@ -34,9 +32,7 @@ class DataTypeScriptTransformerTest extends TestCase
                 public SimpleData $simpleData,
                 /** @var \Spatie\LaravelData\Tests\Fakes\SimpleData[] */
                 public DataCollection $dataCollection,
-//              Types package is not smart enough
-//                /** @var DataCollection<\Spatie\LaravelData\Tests\Fakes\SimpleData> */
-                #[DataCollectionOf(SimpleData::class)]
+                /** @var DataCollection<\Spatie\LaravelData\Tests\Fakes\SimpleData> */
                 public DataCollection $dataCollectionAlternative,
                 #[DataCollectionOf(SimpleData::class)]
                 public DataCollection $dataCollectionWithAttribute,

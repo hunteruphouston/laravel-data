@@ -20,49 +20,36 @@ This is the contents of the published config file:
 ```php
 return [
     /*
-     * The package will use this format when working with dates. If this option
-     * is an array, it will try to convert from the first format that works,
-     * and will serialize dates using the first format from the array.
+     * The date format to be used when converting a DateTimeInterface from and to json
      */
     'date_format' => DATE_ATOM,
 
     /*
-     * Global transformers will take complex types and transform them into simple
-     * types.
+     * Transformers will take properties within your data objects and transform
+     * them to types that can be JSON encoded.
      */
     'transformers' => [
-        DateTimeInterface::class => \Spatie\LaravelData\Transformers\DateTimeInterfaceTransformer::class,
-        \Illuminate\Contracts\Support\Arrayable::class => \Spatie\LaravelData\Transformers\ArrayableTransformer::class,
-        BackedEnum::class => Spatie\LaravelData\Transformers\EnumTransformer::class,
+        \Spatie\LaravelData\Transformers\DateTimeInterfaceTransformer::class,
+        \Spatie\LaravelData\Transformers\ArrayableTransformer::class,
     ],
 
     /*
-     * Global casts will cast values into complex types when creating a data
-     * object from simple types.
+     * Global casts will automatically transform values in arrays to data object properties
      */
     'casts' => [
         DateTimeInterface::class => Spatie\LaravelData\Casts\DateTimeInterfaceCast::class,
-        BackedEnum::class => Spatie\LaravelData\Casts\EnumCast::class,
     ],
 
     /*
-     * Rule inferrers can be configured here. They will automatically add
-     * validation rules to properties of a data object based upon
-     * the type of the property.
+     * Validation Rules that will automatically be added when a data object is resolved
+     * from a request
      */
     'rule_inferrers' => [
-        Spatie\LaravelData\RuleInferrers\SometimesRuleInferrer::class,
-        Spatie\LaravelData\RuleInferrers\BuiltInTypesRuleInferrer::class,
-        Spatie\LaravelData\RuleInferrers\AttributesRuleInferrer::class,
         Spatie\LaravelData\RuleInferrers\NullableRuleInferrer::class,
         Spatie\LaravelData\RuleInferrers\RequiredRuleInferrer::class,
+        Spatie\LaravelData\RuleInferrers\BuiltInTypesRuleInferrer::class,
+        Spatie\LaravelData\RuleInferrers\AttributesRuleInferrer::class,
     ],
-
-    /*
-     * Data objects can be wrapped into a key like 'data' when used as a resource,
-     * this key can be set globally here for all data objects. You can pass in
-     * `null` if you want to disable wrapping.
-     */
-    'wrap' => null,
 ];
 ```
+
