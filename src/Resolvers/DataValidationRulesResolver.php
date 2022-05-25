@@ -8,7 +8,10 @@ use Spatie\LaravelData\Support\DataProperty;
 
 class DataValidationRulesResolver
 {
-    public function __construct(protected DataConfig $dataConfig)
+    public function __construct(
+        protected DataConfig $dataConfig,
+        protected RuleAttributesResolver $ruleAttributesResolver,
+    )
     {
     }
 
@@ -22,12 +25,16 @@ class DataValidationRulesResolver
             $overWrittenRules = app()->call([$class, 'rules'], [
                 'payload' => $payload,
             ]);
+
+            array_map(
+                fn(mixed $rules) => $this->ruleAttributesResolver->execute($rules),
+            )
         }
 
         return $this->dataConfig->getDataClass($class)
-            ->properties()
-            ->reject(fn (DataProperty $property) => array_key_exists($property->name(), $overWrittenRules) || ! $property->shouldValidateProperty())
-            ->mapWithKeys(fn (DataProperty $property) => $resolver->execute($property, $payload, $nullable))
+            ->properties
+            ->reject(fn (DataProperty $property) => array_key_exists($property->name, $overWrittenRules) || ! $property->validate)
+            ->mapWithKeys(fn (DataProperty $property) => $resolver->execute($property, $payload, $nullable)->all())
             ->merge($overWrittenRules);
     }
 }

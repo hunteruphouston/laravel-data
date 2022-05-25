@@ -6,11 +6,14 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 use ReflectionClass;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
+use Spatie\LaravelData\Attributes\Validation\RequiredIf;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
+use Spatie\LaravelData\Optional;
 use Spatie\LaravelData\RuleInferrers\RequiredRuleInferrer;
 use Spatie\LaravelData\Support\DataClass;
 use Spatie\LaravelData\Support\DataProperty;
+use Spatie\LaravelData\Support\Validation\RulesCollection;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
 use Spatie\LaravelData\Tests\TestCase;
 
@@ -32,9 +35,9 @@ class RequiredRuleInferrerTest extends TestCase
             public string $string;
         });
 
-        $rules = $this->inferrer->handle($dataProperty, []);
+        $rules = $this->inferrer->handle($dataProperty, new RulesCollection());
 
-        $this->assertEqualsCanonicalizing(['required'], $rules);
+        $this->assertEqualsCanonicalizing(['required'], $rules->all());
     }
 
     /** @test */
@@ -44,9 +47,9 @@ class RequiredRuleInferrerTest extends TestCase
             public ?string $string;
         });
 
-        $rules = $this->inferrer->handle($dataProperty, []);
+        $rules = $this->inferrer->handle($dataProperty, new RulesCollection());
 
-        $this->assertEqualsCanonicalizing([], $rules);
+        $this->assertEqualsCanonicalizing([], $rules->all());
     }
 
     /** @test */
@@ -56,9 +59,9 @@ class RequiredRuleInferrerTest extends TestCase
             public string $string;
         });
 
-        $rules = $this->inferrer->handle($dataProperty, ['required_if:bla']);
+        $rules = $this->inferrer->handle($dataProperty, RulesCollection::create()->add(new RequiredIf('bla')));
 
-        $this->assertEqualsCanonicalizing(['required_if:bla'], $rules);
+        $this->assertEqualsCanonicalizing(['required_if:bla'], $rules->all());
     }
 
     /** @test */
@@ -122,10 +125,21 @@ class RequiredRuleInferrerTest extends TestCase
         $this->assertEqualsCanonicalizing(['present', 'array'], $rules);
     }
 
+    public function it_wont_add_required_rules_to_undefinable_properties()
+    {
+        $dataProperty = $this->getProperty(new class () extends Data {
+            public string|Optional $string;
+        });
+
+        $rules = $this->inferrer->handle($dataProperty, []);
+
+        $this->assertEqualsCanonicalizing([], $rules);
+    }
+
     private function getProperty(object $class): DataProperty
     {
         $dataClass = DataClass::create(new ReflectionClass($class));
 
-        return $dataClass->properties()[0];
+        return $dataClass->properties->first();
     }
 }
