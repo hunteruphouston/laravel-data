@@ -3,18 +3,12 @@
 namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Date extends StringValidationAttribute
+class Date extends ValidationAttribute
 {
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'date';
-    }
-
-    public function parameters(): array
-    {
-        return [];
+        return ['date'];
     }
 }

@@ -3,18 +3,12 @@
 namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class ActiveUrl extends StringValidationAttribute
+class ActiveUrl extends ValidationAttribute
 {
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'active_url';
-    }
-
-    public function parameters(): array
-    {
-        return [];
+        return ['active_url'];
     }
 }

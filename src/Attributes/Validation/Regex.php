@@ -3,24 +3,16 @@
 namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Regex extends StringValidationAttribute
+class Regex extends ValidationAttribute
 {
     public function __construct(private string $pattern)
     {
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'regex';
-    }
-
-    public function parameters(): array
-    {
-        return [
-            $this->normalizeValue($this->pattern)
-        ];
+        return ["regex:{$this->pattern}"];
     }
 }

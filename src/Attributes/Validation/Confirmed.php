@@ -3,18 +3,12 @@
 namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Confirmed extends StringValidationAttribute
+class Confirmed extends ValidationAttribute
 {
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'confirmed';
-    }
-
-    public function parameters(): array
-    {
-        return [];
+        return ['confirmed'];
     }
 }

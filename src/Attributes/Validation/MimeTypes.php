@@ -4,10 +4,9 @@ namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
 use Illuminate\Support\Arr;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class MimeTypes extends StringValidationAttribute
+class MimeTypes extends ValidationAttribute
 {
     private array $mimeTypes;
 
@@ -16,13 +15,8 @@ class MimeTypes extends StringValidationAttribute
         $this->mimeTypes = Arr::flatten($mimeTypes);
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'mimestypes';
-    }
-
-    public function parameters(): array
-    {
-        return [$this->normalizeValue($this->mimeTypes)];
+        return ["mimestypes:{$this->normalizeValue($this->mimeTypes)}"];
     }
 }

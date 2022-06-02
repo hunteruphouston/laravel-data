@@ -3,18 +3,12 @@
 namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Image extends StringValidationAttribute
+class Image extends ValidationAttribute
 {
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'image';
-    }
-
-    public function parameters(): array
-    {
-        return [];
+        return ['image'];
     }
 }

@@ -4,10 +4,9 @@ namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
 use Illuminate\Support\Arr;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class ProhibitedUnless extends StringValidationAttribute
+class ProhibitedUnless extends ValidationAttribute
 {
     private string|array $values;
 
@@ -19,16 +18,8 @@ class ProhibitedUnless extends StringValidationAttribute
         ;
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'prohibited_unless';
-    }
-
-    public function parameters(): array
-    {
-        return [
-            $this->field,
-            $this->normalizeValue($this->values)
-        ];
+        return ["prohibited_unless:{$this->field},{$this->normalizeValue($this->values)}"];
     }
 }

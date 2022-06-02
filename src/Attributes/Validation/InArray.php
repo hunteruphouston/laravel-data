@@ -3,22 +3,16 @@
 namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class InArray extends StringValidationAttribute
+class InArray extends ValidationAttribute
 {
     public function __construct(private string $field)
     {
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'in_array';
-    }
-
-    public function parameters(): array
-    {
-        return [$this->field];
+        return ["in_array:{$this->field}"];
     }
 }

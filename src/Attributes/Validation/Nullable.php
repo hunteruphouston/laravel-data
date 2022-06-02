@@ -3,18 +3,12 @@
 namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Nullable extends StringValidationAttribute
+class Nullable extends ValidationAttribute
 {
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'nullable';
-    }
-
-    public function parameters(): array
-    {
-        return [];
+        return ['nullable'];
     }
 }

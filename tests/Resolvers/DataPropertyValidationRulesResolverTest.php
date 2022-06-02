@@ -4,17 +4,13 @@ namespace Spatie\LaravelData\Tests\Resolvers;
 
 use Illuminate\Validation\Rules\Enum as EnumRule;
 use ReflectionProperty;
-use Spatie\LaravelData\Attributes\DataCollectionOf;
-use Spatie\LaravelData\Attributes\MapName;
 use Spatie\LaravelData\Attributes\Validation\Enum;
 use Spatie\LaravelData\Attributes\Validation\Max;
-use Spatie\LaravelData\Attributes\Validation\Nullable;
 use Spatie\LaravelData\Attributes\Validation\RequiredWith;
 use Spatie\LaravelData\Attributes\Validation\Rule;
 use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Resolvers\DataPropertyValidationRulesResolver;
 use Spatie\LaravelData\Support\DataProperty;
-use Spatie\LaravelData\Tests\Fakes\DataWithMapper;
 use Spatie\LaravelData\Tests\Fakes\FakeEnum;
 use Spatie\LaravelData\Tests\Fakes\NestedData;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
@@ -29,16 +25,16 @@ class DataPropertyValidationRulesResolverTest extends TestCase
             public int $property;
         });
 
-        $this->assertEquals([
-            'property' => ['numeric', 'required'],
+        $this->assertEqualsCanonicalizing([
+            'property' => ['required', 'numeric'],
         ], $rules);
 
         $rules = $this->resolveRules(new class () {
             public ?int $property;
         });
 
-        $this->assertEquals([
-            'property' => ['numeric', 'nullable'],
+        $this->assertEqualsCanonicalizing([
+            'property' => ['nullable', 'numeric'],
         ], $rules);
     }
 
@@ -49,23 +45,23 @@ class DataPropertyValidationRulesResolverTest extends TestCase
             public string $property;
         });
 
-        $this->assertEquals([
-            'property' => ['string', 'required'],
+        $this->assertEqualsCanonicalizing([
+            'property' => ['required', 'string'],
         ], $rules);
 
         $rules = $this->resolveRules(new class () {
             public int $property;
         });
 
-        $this->assertEquals([
-            'property' => ['numeric', 'required'],
+        $this->assertEqualsCanonicalizing([
+            'property' => ['required', 'numeric'],
         ], $rules);
 
         $rules = $this->resolveRules(new class () {
             public bool $property;
         });
 
-        $this->assertEquals([
+        $this->assertEqualsCanonicalizing([
             'property' => ['boolean'],
         ], $rules);
 
@@ -73,16 +69,16 @@ class DataPropertyValidationRulesResolverTest extends TestCase
             public float $property;
         });
 
-        $this->assertEquals([
-            'property' => ['numeric', 'required'],
+        $this->assertEqualsCanonicalizing([
+            'property' => ['required', 'numeric'],
         ], $rules);
 
         $rules = $this->resolveRules(new class () {
             public array $property;
         });
 
-        $this->assertEquals([
-            'property' => ['array', 'required'],
+        $this->assertEqualsCanonicalizing([
+            'property' => ['required', 'array'],
         ], $rules);
     }
 
@@ -95,8 +91,8 @@ class DataPropertyValidationRulesResolverTest extends TestCase
             public FakeEnum $property;
         });
 
-        $this->assertEquals([
-            'property' => [new Enum(FakeEnum::class), 'required'],
+        $this->assertEqualsCanonicalizing([
+            'property' => ['required', new EnumRule(FakeEnum::class)],
         ], $rules);
     }
 
@@ -108,8 +104,8 @@ class DataPropertyValidationRulesResolverTest extends TestCase
             public string $property;
         });
 
-        $this->assertEquals([
-            'property' => ['string', 'max:10', 'required'],
+        $this->assertEqualsCanonicalizing([
+            'property' => ['required', 'string', 'max:10'],
         ], $rules);
     }
 
@@ -120,16 +116,16 @@ class DataPropertyValidationRulesResolverTest extends TestCase
             public SimpleData $property;
         });
 
-        $this->assertEquals([
+        $this->assertEqualsCanonicalizing([
             'property' => ['required', 'array'],
-            'property.string' => ['string', 'required'],
+            'property.string' => ['required', 'string'],
         ], $rules);
 
         $rules = $this->resolveRules(new class () {
             public ?SimpleData $property;
         });
 
-        $this->assertEquals([
+        $this->assertEqualsCanonicalizing([
             'property' => ['nullable', 'array'],
             'property.string' => ['nullable', 'string'],
         ], $rules);
@@ -143,9 +139,9 @@ class DataPropertyValidationRulesResolverTest extends TestCase
             public DataCollection $property;
         });
 
-        $this->assertEquals([
+        $this->assertEqualsCanonicalizing([
             'property' => ['present', 'array'],
-            'property.*.string' => ['string', 'required'],
+            'property.*.string' => ['required', 'string'],
         ], $rules);
 
         $rules = $this->resolveRules(new class () {
@@ -153,9 +149,9 @@ class DataPropertyValidationRulesResolverTest extends TestCase
             public ?DataCollection $property;
         });
 
-        $this->assertEquals([
+        $this->assertEqualsCanonicalizing([
             'property' => ['nullable', 'array'],
-            'property.*.string' => ['string', 'required'],
+            'property.*.string' => ['required', 'string'],
         ], $rules);
     }
 
@@ -166,17 +162,17 @@ class DataPropertyValidationRulesResolverTest extends TestCase
             public NestedData $property;
         });
 
-        $this->assertEquals([
+        $this->assertEqualsCanonicalizing([
             'property' => ['required', 'array'],
             'property.simple' => ['required', 'array'],
-            'property.simple.string' => ['string', 'required'],
+            'property.simple.string' => ['required', 'string'],
         ], $rules);
 
         $rules = $this->resolveRules(new class () {
             public ?SimpleData $property;
         });
 
-        $this->assertEquals([
+        $this->assertEqualsCanonicalizing([
             'property' => ['nullable', 'array'],
             'property.string' => ['nullable', 'string'],
         ], $rules);
@@ -189,15 +185,15 @@ class DataPropertyValidationRulesResolverTest extends TestCase
             public ?string $property;
         });
 
-        $this->assertEquals([
-            'property' => ['string', new Nullable()],
+        $this->assertEqualsCanonicalizing([
+            'property' => ['string', 'nullable'],
         ], $rules);
 
         $rules = $this->resolveRules(new class () {
             public bool $property;
         });
 
-        $this->assertEquals([
+        $this->assertEqualsCanonicalizing([
             'property' => ['boolean'],
         ], $rules);
 
@@ -206,7 +202,7 @@ class DataPropertyValidationRulesResolverTest extends TestCase
             public string $property;
         });
 
-        $this->assertEquals([
+        $this->assertEqualsCanonicalizing([
             'property' => ['string', 'required_with:other'],
         ], $rules);
 
@@ -215,7 +211,7 @@ class DataPropertyValidationRulesResolverTest extends TestCase
             public string $property;
         });
 
-        $this->assertEquals([
+        $this->assertEqualsCanonicalizing([
             'property' => ['string', 'required_with:other'],
         ], $rules);
     }
@@ -228,56 +224,8 @@ class DataPropertyValidationRulesResolverTest extends TestCase
             public string $property;
         });
 
-        $this->assertEquals([
-            'property' => ['string', new EnumRule(FakeEnum::class), 'required'],
-        ], $rules);
-    }
-
-    /** @test */
-    public function it_will_take_mapped_properties_into_account()
-    {
-        $rules = $this->resolveRules(new class () {
-            #[MapName('other')]
-            public int $property;
-        });
-
-        $this->assertEquals([
-            'other' => ['numeric', 'required'],
-        ], $rules);
-
-        $rules = $this->resolveRules(new class () {
-            #[MapName('other')]
-            public SimpleData $property;
-        });
-
-        $this->assertEquals([
-            'other' => ['required', 'array'],
-            'other.string' => ['string', 'required'],
-        ], $rules);
-
-        $rules = $this->resolveRules(new class () {
-            #[DataCollectionOf(SimpleData::class), MapName('other')]
-            public DataCollection $property;
-        });
-
-        $this->assertEquals([
-            'other' => ['present', 'array'],
-            'other.*.string' => ['string', 'required'],
-        ], $rules);
-
-
-        $rules = $this->resolveRules(new class () {
-            #[MapName('other')]
-            public DataWithMapper $property;
-        });
-
-        $this->assertEquals([
-            'other' => ['required', 'array'],
-            'other.cased_property' => ['string', 'required'],
-            'other.data_cased_property' => ['required', 'array'],
-            'other.data_cased_property.string' => ['string', 'required'],
-            'other.data_collection_cased_property' => ['present', 'array'],
-            'other.data_collection_cased_property.*.string' => ['string', 'required'],
+        $this->assertEqualsCanonicalizing([
+            'property' => ['string', 'required', new EnumRule(FakeEnum::class)],
         ], $rules);
     }
 

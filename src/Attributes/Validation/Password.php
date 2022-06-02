@@ -4,50 +4,50 @@ namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
 use Illuminate\Validation\Rules\Password as BasePassword;
-use Spatie\LaravelData\Support\Validation\Rules\FoundationPassword;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Password extends FoundationPassword
+class Password extends ValidationAttribute
 {
     public function __construct(
-        int $min = 12,
-        bool $letters = false,
-        bool $mixedCase = false,
-        bool $numbers = false,
-        bool $symbols = false,
-        bool $uncompromised = false,
-        int $uncompromisedThreshold = 0,
-        bool $default = false,
+        private int $min = 12,
+        private bool $letters = false,
+        private bool $mixedCase = false,
+        private bool $numbers = false,
+        private bool $symbols = false,
+        private bool $uncompromised = false,
+        private int $uncompromisedThreshold = 0,
+        private bool $default = false,
     ) {
-        if ($default) {
-            parent::__construct(BasePassword::default());
+    }
 
-            return;
+    public function getRules(): array
+    {
+        if ($this->default) {
+            return [BasePassword::default()];
         }
 
-        $rule = BasePassword::min($min);
+        $rule = BasePassword::min($this->min);
 
-        if ($letters) {
+        if ($this->letters) {
             $rule->letters();
         }
 
-        if ($mixedCase) {
+        if ($this->mixedCase) {
             $rule->mixedCase();
         }
 
-        if ($numbers) {
+        if ($this->numbers) {
             $rule->numbers();
         }
 
-        if ($symbols) {
+        if ($this->symbols) {
             $rule->symbols();
         }
 
-        if ($uncompromised) {
-            $rule->uncompromised($uncompromisedThreshold);
+        if ($this->uncompromised) {
+            $rule->uncompromised($this->uncompromisedThreshold);
         }
 
-        parent::__construct($rule);
+        return [$rule];
     }
 }

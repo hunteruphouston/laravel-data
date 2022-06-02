@@ -4,10 +4,9 @@ namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
 use Illuminate\Support\Arr;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class StartsWith extends StringValidationAttribute
+class StartsWith extends ValidationAttribute
 {
     private string|array $values;
 
@@ -16,13 +15,8 @@ class StartsWith extends StringValidationAttribute
         $this->values = Arr::flatten($values);
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'starts_with';
-    }
-
-    public function parameters(): array
-    {
-        return [$this->normalizeValue($this->values)];
+        return ["starts_with:{$this->normalizeValue($this->values)}"];
     }
 }

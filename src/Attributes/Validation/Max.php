@@ -3,22 +3,16 @@
 namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Max extends StringValidationAttribute
+class Max extends ValidationAttribute
 {
     public function __construct(private int $value)
     {
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'max';
-    }
-
-    public function parameters(): array
-    {
-        return [$this->value];
+        return ["max:{$this->value}"];
     }
 }

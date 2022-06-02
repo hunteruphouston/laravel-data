@@ -3,18 +3,12 @@
 namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class AlphaDash extends StringValidationAttribute
+class AlphaDash extends ValidationAttribute
 {
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'alpha_dash';
-    }
-
-    public function parameters(): array
-    {
-        return [];
+        return ['alpha_dash'];
     }
 }

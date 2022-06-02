@@ -5,39 +5,41 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 use Closure;
 use Illuminate\Validation\Rules\Unique as BaseUnique;
-use Spatie\LaravelData\Support\Validation\Rules\FoundationUnique;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Unique extends FoundationUnique
+class Unique extends ValidationAttribute
 {
     public function __construct(
-        string $table,
-        ?string $column = 'NULL',
-        ?string $connection = null,
-        ?string $ignore = null,
-        ?string $ignoreColumn = null,
-        bool $withoutTrashed = false,
-        string $deletedAtColumn = 'deleted_at',
-        ?Closure $where = null,
+        private string $table,
+        private ?string $column = 'NULL',
+        private ?string $connection = null,
+        private ?string $ignore = null,
+        private ?string $ignoreColumn = null,
+        private bool $withoutTrashed = false,
+        private string $deletedAtColumn = 'deleted_at',
+        private ?Closure $where = null,
     ) {
+    }
+
+    public function getRules(): array
+    {
         $rule = new BaseUnique(
-            $connection ? "{$connection}.{$table}" : $table,
-            $column
+            $this->connection ? "{$this->connection}.{$this->table}" : $this->table,
+            $this->column
         );
 
-        if ($withoutTrashed) {
-            $rule->withoutTrashed($deletedAtColumn);
+        if ($this->withoutTrashed) {
+            $rule->withoutTrashed($this->deletedAtColumn);
         }
 
-        if ($ignore) {
-            $rule->ignore($ignore, $ignoreColumn);
+        if ($this->ignore) {
+            $rule->ignore($this->ignore, $this->ignoreColumn);
         }
 
-        if ($where) {
-            $rule->where($where);
+        if ($this->where) {
+            $rule->where($this->where);
         }
 
-        parent::__construct($rule);
+        return [$rule];
     }
 }

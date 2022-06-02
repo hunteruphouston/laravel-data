@@ -3,22 +3,16 @@
 namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class NotRegex extends StringValidationAttribute
+class NotRegex extends ValidationAttribute
 {
     public function __construct(private string $pattern)
     {
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'not_regex';
-    }
-
-    public function parameters(): array
-    {
-        return [$this->pattern];
+        return ["not_regex:{$this->pattern}"];
     }
 }

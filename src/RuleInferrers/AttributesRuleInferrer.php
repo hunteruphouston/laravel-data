@@ -2,18 +2,18 @@
 
 namespace Spatie\LaravelData\RuleInferrers;
 
-use Spatie\LaravelData\Support\Validation\RulesCollection;
-use Spatie\LaravelData\Support\Validation\ValidationRule;
+use Spatie\LaravelData\Attributes\Validation\ValidationAttribute;
 use Spatie\LaravelData\Support\DataProperty;
 
 class AttributesRuleInferrer implements RuleInferrer
 {
-    public function handle(DataProperty $property, RulesCollection $rules): RulesCollection
+    public function handle(DataProperty $property, array $rules): array
     {
-        $property->attributes
-            ->filter(fn(object $attribute) => $attribute instanceof ValidationRule)
-            ->each(fn(ValidationRule $rule) => $rules->add($rule));
+        $attributeRules = array_map(
+            fn (ValidationAttribute $attribute) => $attribute->getRules(),
+            $property->validationAttributes()
+        );
 
-        return $rules;
+        return array_merge($rules, ...$attributeRules);
     }
 }
