@@ -418,4 +418,20 @@ class DataCollectionTest extends TestCase
         $this->assertInstanceOf($dataClass::class, $collection[1]);
         $this->assertEquals('B', $collection[1]->otherString);
     }
+
+    public function it_can_reset_the_keys()
+    {
+        $collection = SimpleData::collection([
+            1 => SimpleData::from('a'),
+            3 => SimpleData::from('b'),
+        ]);
+
+        $this->assertEquals(
+            SimpleData::collection([
+                0 => SimpleData::from('a'),
+                1 => SimpleData::from('b'),
+            ]),
+            $collection->values()
+        );
+    }
 }
