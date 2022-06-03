@@ -2,62 +2,78 @@
 
 namespace Spatie\LaravelData\Transformers;
 
+use Illuminate\Support\Arr;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Lazy;
+use Spatie\LaravelData\Optional;
 use Spatie\LaravelData\Support\DataConfig;
 use Spatie\LaravelData\Support\DataProperty;
-use Spatie\LaravelData\Support\TransformationType;
+use Spatie\LaravelData\Support\Lazy\ConditionalLazy;
+use Spatie\LaravelData\Support\Lazy\RelationalLazy;
+use Spatie\LaravelData\Support\PartialTrees;
+use Spatie\LaravelData\Support\Wrapping\WrapExecutionType;
+use TypeError;
 
 class DataTransformer
 {
     private DataConfig $config;
 
-    public static function create(TransformationType $transformationType): self
-    {
-        return new self($transformationType);
+    public static function create(
+        bool $transformValues,
+        WrapExecutionType $wrapExecutionType
+    ): self {
+        return new self($transformValues, $wrapExecutionType);
     }
 
-    public function __construct(protected TransformationType $transformationType)
-    {
+    public function __construct(
+        protected bool $transformValues,
+        protected WrapExecutionType $wrapExecutionType,
+    ) {
         $this->config = app(DataConfig::class);
     }
 
     public function transform(Data $data): array
     {
-        return array_merge(
-            $this->resolvePayload($data),
-            $data->getAdditionalData()
-        );
+        $transformed = $this->resolvePayload($data);
+
+        if ($this->wrapExecutionType->shouldExecute()) {
+            $transformed = $data->getWrap()->wrap($transformed);
+        }
+
+        return array_merge($transformed, $data->getAdditionalData());
     }
 
     protected function resolvePayload(Data $data): array
     {
-        $inclusionTree = $data->getInclusionTree();
-        $exclusionTree = $data->getExclusionTree();
+        $trees = $data->getPartialTrees();
 
-        $allowedIncludes = $this->transformationType->limitIncludesAndExcludes()
-            ? $data->allowedRequestIncludes()
-            : null;
+        $dataClass = $this->config->getDataClass($data::class);
 
-        $allowedExcludes = $this->transformationType->limitIncludesAndExcludes()
-            ? $data->allowedRequestExcludes()
-            : null;
+        return $dataClass
+            ->properties
+            ->reduce(function (array $payload, DataProperty $property) use ($data, $trees) {
+                $name = $property->name;
 
-        return $this->config
-            ->getDataClass($data::class)
-            ->properties()
-            ->reduce(function (array $payload, DataProperty $property) use ($allowedExcludes, $allowedIncludes, $data, $exclusionTree, $inclusionTree) {
-                $name = $property->name();
-
-                if ($this->shouldIncludeProperty($name, $data->{$name}, $inclusionTree, $exclusionTree, $allowedIncludes, $allowedExcludes)) {
-                    $payload[$name] = $this->resolvePropertyValue(
-                        $property,
-                        $data->{$name},
-                        $inclusionTree[$name] ?? [],
-                        $exclusionTree[$name] ?? []
-                    );
+                if (! $this->shouldIncludeProperty($name, $data->{$name}, $trees)) {
+                    return $payload;
                 }
+
+                $value = $this->resolvePropertyValue(
+                    $property,
+                    $data->{$name},
+                    $trees->getNested($name),
+                );
+
+                if ($value instanceof Optional) {
+                    return $payload;
+                }
+
+                if ($property->outputMappedName) {
+                    $name = $property->outputMappedName;
+                }
+
+                $payload[$name] = $value;
 
                 return $payload;
             }, []);
@@ -66,57 +82,79 @@ class DataTransformer
     protected function shouldIncludeProperty(
         string $name,
         mixed $value,
-        array $includes,
-        array $excludes,
-        ?array $allowedIncludes,
-        ?array $allowedExcludes,
+        PartialTrees $trees,
     ): bool {
+        if ($value instanceof Optional) {
+            return false;
+        }
+
+        if ($this->isPropertyHidden($name, $trees)) {
+            return false;
+        }
+
         if (! $value instanceof Lazy) {
             return true;
         }
 
-        if ($value->isConditional()) {
-            return ($value->getCondition())();
+        if ($value instanceof RelationalLazy || $value instanceof ConditionalLazy) {
+            return $value->shouldBeIncluded();
         }
 
-        if ($this->isPropertyExcluded($name, $excludes, $allowedExcludes)) {
+        if ($this->isPropertyLazyExcluded($name, $trees)) {
             return false;
         }
 
-        return $this->isPropertyIncluded($name, $value, $includes, $allowedIncludes);
+        return $this->isPropertyLazyIncluded($name, $value, $trees);
     }
 
-    protected function isPropertyExcluded(
+    protected function isPropertyHidden(
         string $name,
-        array $excludes,
-        ?array $allowedExcludes,
+        PartialTrees $trees,
     ): bool {
-        if ($allowedExcludes !== null && ! in_array($name, $allowedExcludes)) {
-            return false;
-        }
-
-        if ($excludes === ['*']) {
+        if ($trees->except === ['*']) {
             return true;
         }
 
-        if (array_key_exists($name, $excludes)) {
+        if (array_key_exists($name, $trees->except ?? []) && empty($trees->except[$name])) {
+            return true;
+        }
+
+        if ($trees->except !== null) {
+            return false;
+        }
+
+        if ($trees->only === ['*']) {
+            return false;
+        }
+
+        if (array_key_exists($name, $trees->only ?? [])) {
+            return false;
+        }
+
+        if ($trees->only !== null) {
             return true;
         }
 
         return false;
     }
 
-    protected function isPropertyIncluded(
+    protected function isPropertyLazyExcluded(
         string $name,
-        Lazy $value,
-        array $includes,
-        ?array $allowedIncludes,
+        PartialTrees $trees,
     ): bool {
-        if ($allowedIncludes !== null && ! in_array($name, $allowedIncludes)) {
-            return false;
+        if ($trees->lazyExcluded === ['*']) {
+            return true;
         }
 
-        if ($includes === ['*']) {
+        return array_key_exists($name, $trees->lazyExcluded ?? []);
+    }
+
+    protected function isPropertyLazyIncluded(
+        string $name,
+        Lazy $value,
+        PartialTrees $trees,
+    ): bool {
+        if ($trees->lazyIncluded === ['*']) {
             return true;
         }
 
@@ -124,14 +162,13 @@ class DataTransformer
             return true;
         }
 
-        return array_key_exists($name, $includes);
+        return array_key_exists($name, $trees->lazyIncluded ?? []);
     }
 
     protected function resolvePropertyValue(
         DataProperty $property,
         mixed $value,
-        array $nestedInclusionTree,
-        array $nestedExclusionTree,
+        PartialTrees $trees
     ): mixed {
         if ($value instanceof Lazy) {
             $value = $value->resolve();
@@ -141,15 +178,33 @@ class DataTransformer
             return null;
         }
 
+        if (is_array($value) && ! empty($trees->only)) {
+            $value = Arr::only($value, array_keys($trees->only));
+        }
+
+        if (is_array($value) && ! empty($trees->except)) {
+            $value = Arr::except($value, array_keys($trees->except));
+        }
+
         if ($transformer = $this->resolveTransformerForValue($property, $value)) {
             return $transformer->transform($property, $value);
         }
 
         if ($value instanceof Data || $value instanceof DataCollection) {
-            $value->withPartialsTrees($nestedInclusionTree, $nestedExclusionTree);
+            $value->withPartialTrees($trees);
 
-            return $this->transformationType->useTransformers()
-                ? $value->transform($this->transformationType)
+            $wrapExecutionType = match (true) {
+                $value instanceof Data && $this->wrapExecutionType === WrapExecutionType::Enabled => WrapExecutionType::TemporarilyDisabled,
+                $value instanceof Data && $this->wrapExecutionType === WrapExecutionType::Disabled => WrapExecutionType::Disabled,
+                $value instanceof Data && $this->wrapExecutionType === WrapExecutionType::TemporarilyDisabled => WrapExecutionType::TemporarilyDisabled,
+                $value instanceof DataCollection && $this->wrapExecutionType === WrapExecutionType::Enabled => WrapExecutionType::Enabled,
+                $value instanceof DataCollection && $this->wrapExecutionType === WrapExecutionType::Disabled => WrapExecutionType::Disabled,
+                $value instanceof DataCollection && $this->wrapExecutionType === WrapExecutionType::TemporarilyDisabled => WrapExecutionType::Enabled,
+                default => throw new TypeError('Invalid wrap execution type')
+            };
+
+            return $this->transformValues
+                ? $value->transform($this->transformValues, $wrapExecutionType)
                 : $value;
         }
 
@@ -160,14 +215,14 @@ class DataTransformer
         DataProperty $property,
         mixed $value,
     ): ?Transformer {
-        if (! $this->transformationType->useTransformers()) {
+        if (! $this->transformValues) {
             return null;
         }
 
-        $transformer = $property->transformerAttribute()?->get() ?? $this->config->findGlobalTransformerForValue($value);
+        $transformer = $property->transformer ?? $this->config->findGlobalTransformerForValue($value);
 
         $shouldUseDefaultDataTransformer = $transformer instanceof ArrayableTransformer
-            && ($property->isData() || $property->isDataCollection());
+            && ($property->type->isDataObject || $property->type->isDataCollection);
 
         if ($shouldUseDefaultDataTransformer) {
             return null;

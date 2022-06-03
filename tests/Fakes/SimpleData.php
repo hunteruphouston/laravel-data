@@ -11,7 +11,7 @@ class SimpleData extends Data
     ) {
     }
 
-    public static function fromString(string $string): self
+    public static function fromString(string $string)
     {
         return new self($string);
     }

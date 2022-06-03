@@ -1,6 +1,6 @@
 ---
 title: Validation attributes
-weight: 7
+weight: 10
 ---
 
 It is possible to validate the request before a data object is constructed. This can be done by adding validation attributes to the properties of a data object like this:
@@ -221,6 +221,15 @@ public string $value;
 public Carbon $value; 
 ```
 
+### Date
+
+[Docs](https://laravel.com/docs/8.x/validation#rule-date)
+
+```php
+#[Date]
+public Carbon $value; 
+```
+
 ### DateEquals
 
 [Docs](https://laravel.com/docs/8.x/validation#rule-date-equals)
@@ -233,7 +242,7 @@ public Carbon $value;
 public Carbon $value; 
 ```
 
-### DateFormat
+### DateEquals
 
 [Docs](https://laravel.com/docs/8.x/validation#rule-date-format)
 
@@ -792,6 +801,15 @@ public string $value;
 
 ```php
 #[Size(10)]
+public string $value; 
+```
+
+### Sometimes
+
+[Docs](https://laravel.com/docs/8.x/validation#validating-when-present)
+
+```php
+#[Sometimes]
 public string $value; 
 ```
 
