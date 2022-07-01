@@ -5,19 +5,14 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class LessThan extends StringValidationAttribute
+class LessThan extends ValidationAttribute
 {
     public function __construct(private string $field)
     {
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'lt';
-    }
-
-    public function parameters(): array
-    {
-        return [$this->field];
+        return ["lt:{$this->field}"];
     }
 }

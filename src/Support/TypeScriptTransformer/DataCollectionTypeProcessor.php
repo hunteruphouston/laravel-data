@@ -6,6 +6,7 @@ use phpDocumentor\Reflection\Fqsen;
 use phpDocumentor\Reflection\Type;
 use phpDocumentor\Reflection\Types\Array_;
 use phpDocumentor\Reflection\Types\Compound;
+use phpDocumentor\Reflection\Types\Integer;
 use phpDocumentor\Reflection\Types\Null_;
 use phpDocumentor\Reflection\Types\Nullable;
 use phpDocumentor\Reflection\Types\Object_;
@@ -35,7 +36,7 @@ class DataCollectionTypeProcessor implements TypeProcessor
             return $type;
         }
 
-        $baseType = new Array_(new Object_(new Fqsen("\\{$class}")));
+        $baseType = new Array_(new Object_(new Fqsen("\\{$class}")), new Integer());
 
         if ($type instanceof Nullable) {
             return new Nullable($baseType);

@@ -5,19 +5,14 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Between extends StringValidationAttribute
+class Between extends ValidationAttribute
 {
     public function __construct(private int | float $min, private int | float $max)
     {
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'between';
-    }
-
-    public function parameters(): array
-    {
-        return [$this->min, $this->max];
+        return ["between:{$this->min},{$this->max}"];
     }
 }

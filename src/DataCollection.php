@@ -5,112 +5,89 @@ namespace Spatie\LaravelData;
 use ArrayAccess;
 use ArrayIterator;
 use Closure;
+use Countable;
+use Illuminate\Contracts\Database\Eloquent\Castable as EloquentCastable;
+use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Contracts\Support\Arrayable;
+use Illuminate\Contracts\Support\Jsonable;
+use Illuminate\Contracts\Support\Responsable;
+use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Enumerable;
-use Spatie\LaravelData\Concerns\BaseDataCollectable;
+use Illuminate\Support\LazyCollection;
+use IteratorAggregate;
+use JsonSerializable;
 use Spatie\LaravelData\Concerns\IncludeableData;
 use Spatie\LaravelData\Concerns\ResponsableData;
-use Spatie\LaravelData\Concerns\TransformableData;
-use Spatie\LaravelData\Concerns\WrappableData;
-use Spatie\LaravelData\Contracts\BaseData;
-use Spatie\LaravelData\Contracts\DataCollectable;
 use Spatie\LaravelData\Exceptions\CannotCastData;
-use Spatie\LaravelData\Exceptions\InvalidDataCollectionOperation;
+use Spatie\LaravelData\Exceptions\InvalidDataCollectionModification;
 use Spatie\LaravelData\Support\EloquentCasts\DataCollectionEloquentCast;
-use Spatie\LaravelData\Support\Wrapping\WrapExecutionType;
+use Spatie\LaravelData\Support\TransformationType;
 use Spatie\LaravelData\Transformers\DataCollectionTransformer;
 
-/**
- * @template TValue
- *
- * @implements \ArrayAccess<array-key, TValue>
- * @implements  DataCollectable<TValue>
- */
-class DataCollection implements DataCollectable, ArrayAccess
+class DataCollection implements Responsable, Arrayable, Jsonable, JsonSerializable, IteratorAggregate, Countable, ArrayAccess, EloquentCastable
 {
-    use BaseDataCollectable;
     use ResponsableData;
     use IncludeableData;
-    use WrappableData;
-    use TransformableData;
 
-    /** @var Enumerable<array-key, TValue> */
-    private Enumerable $items;
+    protected ?Closure $through = null;
 
-    /**
-     * @param class-string<TValue> $dataClass
-     * @param array|Enumerable<array-key, TValue>|DataCollection $items
-     */
+    protected ?Closure $filter = null;
+
+    protected Enumerable|CursorPaginator|Paginator $items;
+
     public function __construct(
-        public readonly string $dataClass,
-        Enumerable|array|DataCollection $items
+        protected string $dataClass,
+        Enumerable|array|CursorPaginator|Paginator|DataCollection $items
     ) {
-        if (is_array($items)) {
-            $items = new Collection($items);
-        }
+        $this->items = match (true) {
+            is_array($items) => new Collection($items),
+            $items instanceof DataCollection => $items->toCollection(),
+            default => $items
+        };
 
-        if ($items instanceof DataCollection) {
-            $items = $items->toCollection();
-        }
-
-        $this->items = $items->map(
-            fn ($item) => $item instanceof $this->dataClass ? $item : $this->dataClass::from($item)
-        );
+        $this->ensureAllItemsAreData();
     }
 
-    /**
-     * @param Closure(TValue, array-key): TValue $through
-     *
-     * @return static
-     */
     public function through(Closure $through): static
     {
-        $cloned = clone $this;
+        $this->through = $through;
 
-        $cloned->items = $cloned->items->map($through);
-
-        return $cloned;
+        return $this;
     }
 
-    /**
-     * @param Closure(TValue): bool $filter
-     *
-     * @return static
-     */
     public function filter(Closure $filter): static
     {
-        $cloned = clone $this;
+        $this->filter = $filter;
 
-        $cloned->items = $cloned->items->filter($filter);
-
-        return $cloned;
+        return $this;
     }
 
-    /**
-     * @return array<array-key, TValue>
-     */
-    public function items(): array
+    public function items(): array|CursorPaginator|Paginator
     {
-        return $this->items->all();
+        return $this->isPaginated()
+            ? $this->items
+            : $this->items->all();
     }
 
-    /**
-     * @return array<array>
-     */
-    public function transform(
-        bool $transformValues = true,
-        WrapExecutionType $wrapExecutionType = WrapExecutionType::Disabled,
-    ): array {
+    public function transform(TransformationType $type): array
+    {
         $transformer = new DataCollectionTransformer(
             $this->dataClass,
-            $transformValues,
-            $wrapExecutionType,
-            $this->getPartialTrees(),
+            $type,
+            $this->getInclusionTree(),
+            $this->getExclusionTree(),
             $this->items,
-            $this->getWrap(),
+            $this->through,
+            $this->filter
         );
 
         return $transformer->transform();
+    }
+
+    public function all(): array
+    {
+        return $this->transform(TransformationType::withoutValueTransforming());
     }
 
     public function values(): static
@@ -120,17 +97,36 @@ class DataCollection implements DataCollectable, ArrayAccess
         return $this;
     }
 
-    public function toCollection(): Enumerable
+    public function toArray(): array
     {
-        return $this->items;
+        return $this->transform(TransformationType::full());
     }
 
-    /**  @return \ArrayIterator<array-key, array> */
+    public function toJson($options = 0): string
+    {
+        return json_encode($this->toArray(), $options);
+    }
+
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
+    }
+
+    public function toCollection(): Enumerable
+    {
+        if ($this->isPaginated()) {
+            throw InvalidDataCollectionModification::cannotCastToCollection();
+        }
+
+        /** @var \Illuminate\Support\Enumerable $items */
+        $items = $this->items;
+
+        return $items;
+    }
+
     public function getIterator(): ArrayIterator
     {
-        return new ArrayIterator($this->transform(
-            transformValues: false,
-        ));
+        return new ArrayIterator($this->transform(TransformationType::withoutValueTransforming()));
     }
 
     public function count(): int
@@ -138,65 +134,41 @@ class DataCollection implements DataCollectable, ArrayAccess
         return count($this->items);
     }
 
-    /**
-     * @param array-key $offset
-     *
-     * @return bool
-     */
     public function offsetExists($offset): bool
     {
-        if (! $this->items instanceof ArrayAccess) {
-            throw InvalidDataCollectionOperation::create();
-        }
-
         return $this->items->offsetExists($offset);
     }
 
-    /**
-     * @param array-key $offset
-     *
-     * @return TValue
-     */
-    public function offsetGet($offset): mixed
+    public function offsetGet($offset): Data
     {
-        if (! $this->items instanceof ArrayAccess) {
-            throw InvalidDataCollectionOperation::create();
-        }
-
         return $this->items->offsetGet($offset);
     }
 
-    /**
-     * @param array-key|null $offset
-     * @param TValue $value
-     *
-     * @return void
-     */
     public function offsetSet($offset, $value): void
     {
-        if (! $this->items instanceof ArrayAccess) {
-            throw InvalidDataCollectionOperation::create();
+        if ($this->isPaginated() || $this->items instanceof LazyCollection) {
+            throw InvalidDataCollectionModification::cannotSetItem();
         }
 
-        $value = $value instanceof BaseData
+        $value = $value instanceof Data
             ? $value
             : $this->dataClass::from($value);
 
         $this->items->offsetSet($offset, $value);
     }
 
-    /**
-     * @param array-key $offset
-     *
-     * @return void
-     */
     public function offsetUnset($offset): void
     {
-        if (! $this->items instanceof ArrayAccess) {
-            throw InvalidDataCollectionOperation::create();
+        if ($this->isPaginated() || $this->items instanceof LazyCollection) {
+            throw InvalidDataCollectionModification::cannotUnSetItem();
         }
 
         $this->items->offsetUnset($offset);
+    }
+
+    public function isPaginated(): bool
+    {
+        return $this->items instanceof CursorPaginator || $this->items instanceof Paginator;
     }
 
     public static function castUsing(array $arguments)
@@ -206,5 +178,14 @@ class DataCollection implements DataCollectable, ArrayAccess
         }
 
         return new DataCollectionEloquentCast(current($arguments));
+    }
+
+    protected function ensureAllItemsAreData()
+    {
+        $closure = fn ($item) => $item instanceof Data ? $item : $this->dataClass::from($item);
+
+        $this->items = $this->isPaginated()
+            ? $this->items->through($closure)
+            : $this->items->map($closure);
     }
 }

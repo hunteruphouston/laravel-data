@@ -6,7 +6,7 @@ use Attribute;
 use Illuminate\Support\Arr;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Mimes extends StringValidationAttribute
+class Mimes extends ValidationAttribute
 {
     private array $mimes;
 
@@ -15,13 +15,8 @@ class Mimes extends StringValidationAttribute
         $this->mimes = Arr::flatten($mimes);
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'mimes';
-    }
-
-    public function parameters(): array
-    {
-        return [$this->normalizeValue($this->mimes)];
+        return ["mimes:{$this->normalizeValue($this->mimes)}"];
     }
 }

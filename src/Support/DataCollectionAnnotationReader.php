@@ -5,7 +5,7 @@ namespace Spatie\LaravelData\Support;
 use phpDocumentor\Reflection\FqsenResolver;
 use phpDocumentor\Reflection\Types\ContextFactory;
 use ReflectionProperty;
-use Spatie\LaravelData\Contracts\BaseData;
+use Spatie\LaravelData\Data;
 
 class DataCollectionAnnotationReader
 {
@@ -32,7 +32,7 @@ class DataCollectionAnnotationReader
 
         $class = ltrim($class, '\\');
 
-        if (is_subclass_of($class, BaseData::class)) {
+        if (is_subclass_of($class, Data::class)) {
             return $class;
         }
 
@@ -41,7 +41,7 @@ class DataCollectionAnnotationReader
 
         $class = ltrim((string) $type, '\\');
 
-        if (is_subclass_of($class, BaseData::class)) {
+        if (is_subclass_of($class, Data::class)) {
             return $class;
         }
 

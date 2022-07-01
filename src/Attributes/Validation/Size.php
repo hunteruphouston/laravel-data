@@ -5,19 +5,14 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Size extends StringValidationAttribute
+class Size extends ValidationAttribute
 {
     public function __construct(private int $size)
     {
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'size';
-    }
-
-    public function parameters(): array
-    {
-        return [$this->size];
+        return ["size:{$this->size}"];
     }
 }

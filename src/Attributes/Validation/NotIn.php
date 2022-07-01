@@ -9,31 +9,15 @@ use Illuminate\Validation\Rules\NotIn as BaseNotIn;
 #[Attribute(Attribute::TARGET_PROPERTY)]
 class NotIn extends ValidationAttribute
 {
-    private BaseNotIn $rule;
+    private array $values;
 
-    public function __construct(array|string|BaseNotIn ...$values)
+    public function __construct(array | string ...$values)
     {
-        if (count($values) === 1 && $values[0] instanceof BaseNotIn) {
-            $this->rule = $values[0];
-
-            return;
-        }
-
-        $this->rule = new BaseNotIn(Arr::flatten($values));
+        $this->values = Arr::flatten($values);
     }
 
     public function getRules(): array
     {
-        return [$this->rule];
-    }
-
-    public static function keyword(): string
-    {
-        return 'not_in';
-    }
-
-    public static function create(string ...$parameters): static
-    {
-        return new static(new BaseNotIn($parameters));
+        return [new BaseNotIn($this->values)];
     }
 }

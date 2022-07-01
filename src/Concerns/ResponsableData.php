@@ -3,9 +3,7 @@
 namespace Spatie\LaravelData\Concerns;
 
 use Illuminate\Http\JsonResponse;
-use Spatie\LaravelData\Contracts\IncludeableData as IncludeableDataContract;
-use Spatie\LaravelData\Resolvers\PartialsTreeFromRequestResolver;
-use Spatie\LaravelData\Support\Wrapping\WrapExecutionType;
+use Spatie\LaravelData\Support\TransformationType;
 
 trait ResponsableData
 {
@@ -16,34 +14,24 @@ trait ResponsableData
      */
     public function toResponse($request)
     {
-        if ($this instanceof IncludeableDataContract) {
-            $partialTrees = resolve(PartialsTreeFromRequestResolver::class)->execute($this, $request);
-
-            $this->withPartialTrees($partialTrees);
+        if ($request->has('include')) {
+            $this->include(...explode(',', $request->get('include')));
         }
 
-        return new JsonResponse($this->transform(
-            wrapExecutionType: WrapExecutionType::Enabled,
-        ));
+        if ($request->has('exclude')) {
+            $this->exclude(...explode(',', $request->get('exclude')));
+        }
+
+        return new JsonResponse($this->transform(TransformationType::request()));
     }
 
-    public static function allowedRequestIncludes(): ?array
+    public function allowedRequestIncludes(): ?array
     {
-        return [];
+        return null;
     }
 
-    public static function allowedRequestExcludes(): ?array
+    public function allowedRequestExcludes(): ?array
     {
-        return [];
-    }
-
-    public static function allowedRequestOnly(): ?array
-    {
-        return [];
-    }
-
-    public static function allowedRequestExcept(): ?array
-    {
-        return [];
+        return null;
     }
 }

@@ -5,15 +5,10 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Timezone extends StringValidationAttribute
+class Timezone extends ValidationAttribute
 {
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'timezone';
-    }
-
-    public function parameters(): array
-    {
-        return [];
+        return ['timezone'];
     }
 }

@@ -5,15 +5,10 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Bail extends StringValidationAttribute
+class Bail extends ValidationAttribute
 {
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'bail';
-    }
-
-    public function parameters(): array
-    {
-        return [];
+        return ['bail'];
     }
 }

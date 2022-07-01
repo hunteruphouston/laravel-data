@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 use Spatie\LaravelData\Exceptions\CannotBuildValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Email extends StringValidationAttribute
+class Email extends ValidationAttribute
 {
     public const RfcValidation = 'rfc';
     public const NoRfcWarningsValidation = 'strict';
@@ -23,14 +23,9 @@ class Email extends StringValidationAttribute
         $this->modes = Arr::flatten($modes);
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'email';
-    }
-
-    public function parameters(): array
-    {
-        return collect($this->modes)
+        $modes = collect($this->modes)
             ->whenEmpty(fn (Collection $modes) => $modes->add(self::RfcValidation))
             ->filter(fn (string $mode) => in_array($mode, [
                 self::RfcValidation,
@@ -40,6 +35,8 @@ class Email extends StringValidationAttribute
                 self::FilterEmailValidation,
             ]))
             ->whenEmpty(fn () => throw CannotBuildValidationRule::create("Email validation rule needs at least one valid mode."))
-            ->all();
+            ->implode(',');
+
+        return ["email:{$modes}"];
     }
 }

@@ -5,22 +5,14 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class ExcludeUnless extends StringValidationAttribute
+class ExcludeUnless extends ValidationAttribute
 {
     public function __construct(private string $field, private string | bool | int | float $value)
     {
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'exclude_unless';
-    }
-
-    public function parameters(): array
-    {
-        return [
-            $this->field,
-            $this->normalizeValue($this->value),
-        ];
+        return ["exclude_unless:{$this->field},{$this->normalizeValue($this->value)}"];
     }
 }

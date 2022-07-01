@@ -4,11 +4,6 @@ namespace Spatie\LaravelData\Tests\Support;
 
 use Generator;
 use Spatie\LaravelData\Support\PartialsParser;
-use Spatie\LaravelData\Support\TreeNodes\AllTreeNode;
-use Spatie\LaravelData\Support\TreeNodes\DisabledTreeNode;
-use Spatie\LaravelData\Support\TreeNodes\ExcludedTreeNode;
-use Spatie\LaravelData\Support\TreeNodes\PartialTreeNode;
-use Spatie\LaravelData\Support\TreeNodes\TreeNode;
 use Spatie\LaravelData\Tests\TestCase;
 
 class PartialsParserTest extends TestCase
@@ -20,7 +15,7 @@ class PartialsParserTest extends TestCase
      * @param array $partials
      * @param array $expected
      */
-    public function it_can_parse_directives(array $partials, TreeNode $expected)
+    public function it_can_parse_directives(array $partials, array $expected)
     {
         $this->assertEquals(
             $expected,
@@ -38,35 +33,32 @@ class PartialsParserTest extends TestCase
 
     public function rootPartialsProvider(): Generator
     {
-        yield "empty" => [
-            'partials' => [],
-            'expected' => new DisabledTreeNode(),
-        ];
-
         yield "root property" => [
             'partials' => [
                 'name',
             ],
-            'expected' => new PartialTreeNode([
-                'name' => new ExcludedTreeNode(),
-            ]),
+            'expected' => [
+                'name' => [],
+            ],
         ];
 
         yield "root multi-property" => [
             'partials' => [
                 '{name, age}',
             ],
-            'expected' => new PartialTreeNode([
-                'name' => new ExcludedTreeNode(),
-                'age' => new ExcludedTreeNode(),
-            ]),
+            'expected' => [
+                'name' => [],
+                'age' => [],
+            ],
         ];
 
         yield "root star" => [
             'partials' => [
                 '*',
             ],
-            'expected' => new AllTreeNode(),
+            'expected' => [
+                '*',
+            ],
         ];
 
         yield "root star overrules" => [
@@ -75,7 +67,9 @@ class PartialsParserTest extends TestCase
                 '*',
                 'age',
             ],
-            'expected' => new AllTreeNode(),
+            'expected' => [
+                '*',
+            ],
         ];
 
         yield "root combination" => [
@@ -85,11 +79,11 @@ class PartialsParserTest extends TestCase
                 'age',
                 'gender',
             ],
-            'expected' => new PartialTreeNode([
-                'name' => new ExcludedTreeNode(),
-                'age' => new ExcludedTreeNode(),
-                'gender' => new ExcludedTreeNode(),
-            ]),
+            'expected' => [
+                'name' => [],
+                'age' => [],
+                'gender' => [],
+            ],
         ];
     }
 
@@ -99,32 +93,32 @@ class PartialsParserTest extends TestCase
             'partials' => [
                 'struct.name',
             ],
-            'expected' => new PartialTreeNode([
-                'struct' => new PartialTreeNode([
-                    'name' => new ExcludedTreeNode(),
-                ]),
-            ]),
+            'expected' => [
+                'struct' => [
+                    'name' => [],
+                ],
+            ],
         ];
 
         yield "nested multi-property" => [
             'partials' => [
                 'struct.{name, age}',
             ],
-            'expected' => new PartialTreeNode([
-                'struct' => new PartialTreeNode([
-                    'name' => new ExcludedTreeNode(),
-                    'age' => new ExcludedTreeNode(),
-                ]),
-            ]),
+            'expected' => [
+                'struct' => [
+                    'name' => [],
+                    'age' => [],
+                ],
+            ],
         ];
 
         yield "nested star" => [
             'partials' => [
                 'struct.*',
             ],
-            'expected' => new PartialTreeNode([
-                'struct' => new AllTreeNode(),
-            ]),
+            'expected' => [
+                'struct' => ['*'],
+            ],
         ];
 
         yield "nested star overrules" => [
@@ -133,9 +127,9 @@ class PartialsParserTest extends TestCase
                 'struct.*',
                 'struct.age',
             ],
-            'expected' => new PartialTreeNode([
-                'struct' => new AllTreeNode(),
-            ]),
+            'expected' => [
+                'struct' => ['*'],
+            ],
         ];
 
         yield "nested combination" => [
@@ -145,13 +139,13 @@ class PartialsParserTest extends TestCase
                 'struct.age',
                 'struct.gender',
             ],
-            'expected' => new PartialTreeNode([
-                'struct' => new PartialTreeNode([
-                    'name' => new ExcludedTreeNode(),
-                    'age' => new ExcludedTreeNode(),
-                    'gender' => new ExcludedTreeNode(),
-                ]),
-            ]),
+            'expected' => [
+                'struct' => [
+                    'name' => [],
+                    'age' => [],
+                    'gender' => [],
+                ],
+            ],
         ];
     }
 
@@ -161,17 +155,19 @@ class PartialsParserTest extends TestCase
             'partials' => [
                 '*.name',
             ],
-            'expected' => new AllTreeNode(),
+            'expected' => [
+                '*',
+            ],
         ];
 
         yield "nested property on multi-property" => [
             'partials' => [
                 '{name, age}.name',
             ],
-            'expected' => new PartialTreeNode([
-                'name' => new ExcludedTreeNode(),
-                'age' => new ExcludedTreeNode(),
-            ]),
+            'expected' => [
+                'name' => [],
+                'age' => [],
+            ],
         ];
     }
 
@@ -187,21 +183,21 @@ class PartialsParserTest extends TestCase
                 'books.title',
                 'books.*',
             ],
-            'expected' => new PartialTreeNode([
-                'name' => new ExcludedTreeNode(),
-                'age' => new ExcludedTreeNode(),
-                'posts' => new PartialTreeNode([
-                    'name' => new ExcludedTreeNode(),
-                    'tags' => new AllTreeNode(),
-                ]),
-                'identities' => new PartialTreeNode([
-                    'auth0' => new PartialTreeNode([
-                        'name' => new ExcludedTreeNode(),
-                        'email' => new ExcludedTreeNode(),
-                    ]),
-                ]),
-                'books' => new AllTreeNode(),
-            ]),
+            'expected' => [
+                'name' => [],
+                'age' => [],
+                'posts' => [
+                    'name' => [],
+                    'tags' => ['*'],
+                ],
+                'identities' => [
+                    'auth0' => [
+                        'name' => [],
+                        'email' => [],
+                    ],
+                ],
+                'books' => ['*'],
+            ],
         ];
     }
 }

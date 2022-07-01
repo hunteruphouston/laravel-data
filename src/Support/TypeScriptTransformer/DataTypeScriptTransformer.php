@@ -3,9 +3,11 @@
 namespace Spatie\LaravelData\Support\TypeScriptTransformer;
 
 use ReflectionClass;
+use ReflectionNamedType;
 use ReflectionProperty;
-use Spatie\LaravelData\Contracts\BaseData;
-use Spatie\LaravelData\Support\DataConfig;
+use ReflectionUnionType;
+use Spatie\LaravelData\Data;
+use Spatie\LaravelData\Lazy;
 use Spatie\LaravelTypeScriptTransformer\Transformers\DtoTransformer;
 use Spatie\TypeScriptTransformer\Structures\MissingSymbolsCollection;
 use Spatie\TypeScriptTransformer\TypeProcessors\DtoCollectionTypeProcessor;
@@ -15,7 +17,7 @@ class DataTypeScriptTransformer extends DtoTransformer
 {
     public function canTransform(ReflectionClass $class): bool
     {
-        return $class->isSubclassOf(BaseData::class);
+        return $class->isSubclassOf(Data::class);
     }
 
     protected function typeProcessors(): array
@@ -25,9 +27,7 @@ class DataTypeScriptTransformer extends DtoTransformer
                 $this->config->getDefaultTypeReplacements()
             ),
             new RemoveLazyTypeProcessor(),
-            new RemoveOptionalTypeProcessor(),
             new DataCollectionTypeProcessor(),
-            new RemoveOptionalTypeProcessor(),
             new DtoCollectionTypeProcessor(),
         ];
     }
@@ -37,11 +37,9 @@ class DataTypeScriptTransformer extends DtoTransformer
         ReflectionClass $class,
         MissingSymbolsCollection $missingSymbols
     ): string {
-        $dataClass = app(DataConfig::class)->getDataClass($class->getName());
-
         return array_reduce(
             $this->resolveProperties($class),
-            function (string $carry, ReflectionProperty $property) use ($dataClass, $missingSymbols) {
+            function (string $carry, ReflectionProperty $property) use ($missingSymbols) {
                 $type = $this->reflectionToType(
                     $property,
                     $missingSymbols,
@@ -58,14 +56,30 @@ class DataTypeScriptTransformer extends DtoTransformer
                     $property->getDeclaringClass()->getName()
                 );
 
-                /** @var \Spatie\LaravelData\Support\DataProperty $dataProperty */
-                $dataProperty = $dataClass->properties[$property->getName()];
-
-                return $dataProperty->type->isLazy || $dataProperty->type->isOptional
+                return $this->isPropertyLazy($property)
                     ? "{$carry}{$property->getName()}?: {$transformed};" . PHP_EOL
                     : "{$carry}{$property->getName()}: {$transformed};" . PHP_EOL;
             },
             ''
         );
+    }
+
+    protected function isPropertyLazy(ReflectionProperty $property): bool
+    {
+        $type = $property->getType();
+
+        if ($type === null || $type instanceof ReflectionNamedType) {
+            return false;
+        }
+
+        if ($type instanceof ReflectionUnionType) {
+            foreach ($type->getTypes() as $childType) {
+                if ($childType->getName() === Lazy::class) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }
