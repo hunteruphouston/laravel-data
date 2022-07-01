@@ -7,19 +7,22 @@ use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Enumerable;
-use Spatie\LaravelData\Data;
-use Spatie\LaravelData\Support\TransformationType;
+use Spatie\LaravelData\Contracts\BaseData;
+use Spatie\LaravelData\Contracts\IncludeableData;
+use Spatie\LaravelData\Contracts\TransformableData;
+use Spatie\LaravelData\Support\PartialTrees;
+use Spatie\LaravelData\Support\Wrapping\Wrap;
+use Spatie\LaravelData\Support\Wrapping\WrapExecutionType;
 
 class DataCollectionTransformer
 {
     public function __construct(
         protected string $dataClass,
-        protected TransformationType $transformationType,
-        protected array $inclusionTree,
-        protected array $exclusionTree,
+        protected bool $transformValues,
+        protected WrapExecutionType $wrapExecutionType,
+        protected PartialTrees $trees,
         protected Enumerable|CursorPaginator|Paginator $items,
-        protected ?Closure $through,
-        protected ?Closure $filter,
+        protected Wrap $wrap,
     ) {
     }
 
@@ -33,42 +36,43 @@ class DataCollectionTransformer
             $this->transformItemClosure()
         );
 
-        return $this->transformationType->useTransformers()
+        return $this->transformValues
             ? $this->wrapPaginatedArray($this->items->toArray())
             : $this->items->all();
     }
 
     protected function transformCollection(Enumerable $items): array
     {
-        return $items->map($this->transformItemClosure())
+        $items = $items->map($this->transformItemClosure())
             ->when(
-                $this->filter !== null,
-                fn (Enumerable $collection) => $collection->filter($this->filter)->values()
-            )
-            ->when(
-                $this->transformationType->useTransformers(),
-                fn (Enumerable $collection) => $collection->map(fn (Data $data) => $data->transform($this->transformationType))
+                $this->transformValues,
+                fn (Enumerable $collection) => $collection->map(fn (TransformableData $data) => $data->transform(
+                    $this->transformValues,
+                    $this->wrapExecutionType->shouldExecute()
+                        ? WrapExecutionType::TemporarilyDisabled
+                        : $this->wrapExecutionType
+                ))
             )
             ->all();
+
+        return $this->wrapExecutionType->shouldExecute()
+            ? $this->wrap->wrap($items)
+            : $items;
     }
 
     protected function transformItemClosure(): Closure
     {
-        return function (Data $item) {
-            $item->withPartialsTrees($this->inclusionTree, $this->exclusionTree);
-
-            if ($this->through) {
-                $item = ($this->through)($item);
-            }
-
-            return $item;
-        };
+        return fn (BaseData $item) => $item instanceof IncludeableData
+            ? $item->withPartialTrees($this->trees)
+            : $item;
     }
 
     protected function wrapPaginatedArray(array $paginated): array
     {
+        $wrapKey = $this->wrap->getKey() ?? 'data';
+
         return [
-            'data' => $paginated['data'],
+            $wrapKey => $paginated['data'],
             'links' => $paginated['links'] ?? [],
             'meta' => Arr::except($paginated, [
                 'data',
