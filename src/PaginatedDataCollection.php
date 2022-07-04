@@ -16,7 +16,7 @@ use Spatie\LaravelData\Exceptions\CannotCastData;
 use Spatie\LaravelData\Exceptions\PaginatedCollectionIsAlwaysWrapped;
 use Spatie\LaravelData\Support\EloquentCasts\DataCollectionEloquentCast;
 use Spatie\LaravelData\Support\Wrapping\WrapExecutionType;
-use Spatie\LaravelData\Transformers\DataCollectionTransformer;
+use Spatie\LaravelData\Transformers\DataCollectableTransformer;
 
 /**
  * @template TKey of array-key
@@ -32,19 +32,18 @@ class PaginatedDataCollection implements DataCollectable
     use TransformableData;
     use BaseDataCollectable;
 
-    /** @var CursorPaginator<TValue>|Paginator */
-    private CursorPaginator|Paginator $items;
+    private Paginator $items;
 
     /**
      * @param class-string<TValue> $dataClass
-     * @param CursorPaginator<TValue>|Paginator $items
+     * @param Paginator $items
      */
     public function __construct(
         public readonly string $dataClass,
-        CursorPaginator|Paginator $items
+        Paginator $items
     ) {
         $this->items = $items->through(
-            fn ($item) => $item instanceof $this->dataClass ? $item : $this->dataClass::from($item)
+            fn($item) => $item instanceof $this->dataClass ? $item : $this->dataClass::from($item)
         );
     }
 
@@ -62,46 +61,9 @@ class PaginatedDataCollection implements DataCollectable
         return $clone;
     }
 
-    /**
-     * @return CursorPaginator<TValue>|Paginator
-     */
-    public function items(): CursorPaginator|Paginator
+    public function items(): Paginator
     {
         return $this->items;
-    }
-
-    /**
-     * @param bool $transformValues
-     *
-     * @return array<array>
-     */
-    public function transform(
-        bool $transformValues = true,
-        WrapExecutionType $wrapExecutionType = WrapExecutionType::Disabled,
-    ): array {
-        $transformer = new DataCollectionTransformer(
-            $this->dataClass,
-            $transformValues,
-            $wrapExecutionType,
-            $this->getPartialTrees(),
-            $this->items,
-            $this->getWrap(),
-        );
-
-        return $transformer->transform();
-    }
-
-    /**  @return \ArrayIterator<TKey, array> */
-    public function getIterator(): ArrayIterator
-    {
-        return new ArrayIterator($this->transform(
-            transformValues: false,
-        ));
-    }
-
-    public function count(): int
-    {
-        return count($this->items);
     }
 
     public static function castUsing(array $arguments)
