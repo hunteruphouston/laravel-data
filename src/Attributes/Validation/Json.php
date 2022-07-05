@@ -5,15 +5,10 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Json extends StringValidationAttribute
+class Json extends ValidationAttribute
 {
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'json';
-    }
-
-    public function parameters(): array
-    {
-        return [];
+        return ['json'];
     }
 }

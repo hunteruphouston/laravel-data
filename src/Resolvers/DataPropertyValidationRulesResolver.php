@@ -3,89 +3,63 @@
 namespace Spatie\LaravelData\Resolvers;
 
 use Illuminate\Support\Collection;
-use Spatie\LaravelData\Attributes\Validation\Nullable;
+use Spatie\LaravelData\RuleInferrers\RuleInferrer;
 use Spatie\LaravelData\Support\DataConfig;
 use Spatie\LaravelData\Support\DataProperty;
-use Spatie\LaravelData\Support\Validation\RulesCollection;
 use TypeError;
 
 class DataPropertyValidationRulesResolver
 {
     public function __construct(
-        protected DataClassValidationRulesResolver $dataValidationRulesResolver,
+        protected DataValidationRulesResolver $dataValidationRulesResolver,
         protected DataConfig $dataConfig
     ) {
     }
 
     public function execute(DataProperty $property, array $payload = [], bool $nullable = false): Collection
     {
-        $propertyName = $property->inputMappedName ?? $property->name;
-
-        if ($property->type->isDataObject || $property->type->isDataCollectable) {
-            return $this->getNestedRules($property, $propertyName, $payload, $nullable);
+        if ($property->isData() || $property->isDataCollection()) {
+            return $this->getNestedRules($property, $payload, $nullable);
         }
 
-        return collect([$propertyName => $this->getRulesForProperty($property, $nullable)]);
+        return collect([$property->name() => $this->getRulesForProperty($property, $nullable)]);
     }
 
-    private function getNestedRules(
-        DataProperty $property,
-        string $propertyName,
-        array $payload,
-        bool $nullable
-    ): Collection {
+    private function getNestedRules(DataProperty $property, array $payload = [], bool $nullable = false): Collection
+    {
         $prefix = match (true) {
-            $property->type->isDataObject => "{$propertyName}.",
-            $property->type->isDataCollectable => "{$propertyName}.*.",
+            $property->isData() => "{$property->name()}.",
+            $property->isDataCollection() => "{$property->name()}.*.",
             default => throw new TypeError()
         };
 
-        $isNullable = $nullable || $property->type->isNullable || $property->type->isOptional;
+        $isNullable = $nullable || $property->isNullable();
 
         $toplevelRule = match (true) {
             $isNullable => 'nullable',
-            $property->type->isDataObject => "required",
-            $property->type->isDataCollectable => "present",
+            $property->isData() => "required",
+            $property->isDataCollection() => "present",
             default => throw new TypeError()
         };
 
         return $this->dataValidationRulesResolver
             ->execute(
-                $property->type->dataClass,
+                $property->dataClassName(),
                 $payload,
-                $this->isNestedDataNullable($nullable, $property)
+                $nullable || ($property->isData() && $property->isNullable())
             )
             ->mapWithKeys(fn (array $rules, string $name) => [
                 "{$prefix}{$name}" => $rules,
             ])
-            ->prepend([$toplevelRule, 'array'], $propertyName);
+            ->prepend([$toplevelRule, 'array'], $property->name());
     }
 
     private function getRulesForProperty(DataProperty $property, bool $nullable): array
     {
-        $rules = new RulesCollection();
-
-        if ($nullable) {
-            $rules->add(new Nullable());
-        }
-
-        foreach ($this->dataConfig->getRuleInferrers() as $inferrer) {
-            $rules = $inferrer->handle($property, $rules);
-        }
-
-        return $rules->normalize();
-    }
-
-    private function isNestedDataNullable(bool $nullable, DataProperty $property): bool
-    {
-        if ($nullable) {
-            return true;
-        }
-
-        if ($property->type->isDataObject) {
-            return $property->type->isNullable || $property->type->isOptional;
-        }
-
-        return false;
+        return array_reduce(
+            $this->dataConfig->getRuleInferrers(),
+            fn (array $rules, RuleInferrer $ruleInferrer) => $ruleInferrer->handle($property, $rules),
+            $nullable ? ['nullable'] : []
+        );
     }
 }

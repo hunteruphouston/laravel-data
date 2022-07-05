@@ -4,10 +4,9 @@ namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
 use Illuminate\Support\Arr;
-use Spatie\LaravelData\Support\Validation\RequiringRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class RequiredUnless extends StringValidationAttribute implements RequiringRule
+class RequiredUnless extends ValidationAttribute
 {
     private string|array $values;
 
@@ -18,16 +17,8 @@ class RequiredUnless extends StringValidationAttribute implements RequiringRule
         $this->values = Arr::flatten($values);
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'required_unless';
-    }
-
-    public function parameters(): array
-    {
-        return [
-            $this->field,
-            $this->normalizeValue($this->values),
-        ];
+        return ["required_unless:{$this->field},{$this->normalizeValue($this->values)}"];
     }
 }

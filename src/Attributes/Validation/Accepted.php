@@ -5,15 +5,10 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Accepted extends StringValidationAttribute
+class Accepted extends ValidationAttribute
 {
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'accepted';
-    }
-
-    public function parameters(): array
-    {
-        return [];
+        return ['accepted'];
     }
 }

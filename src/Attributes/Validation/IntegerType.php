@@ -5,15 +5,10 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class IntegerType extends StringValidationAttribute
+class IntegerType extends ValidationAttribute
 {
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'integer';
-    }
-
-    public function parameters(): array
-    {
-        return [];
+        return ['integer'];
     }
 }

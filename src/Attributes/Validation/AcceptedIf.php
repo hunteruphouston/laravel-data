@@ -5,18 +5,13 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class AcceptedIf extends StringValidationAttribute
+class AcceptedIf extends ValidationAttribute
 {
-    public function __construct(private string $field, private string|bool|int|float $value)
+    public function __construct(private string $field, private string | bool | int | float $value)
     {
     }
 
-    public static function keyword(): string
-    {
-        return 'accepted_if';
-    }
-
-    public function parameters(): array
+    public function getRules(): array
     {
         $value = $this->value;
 
@@ -24,17 +19,6 @@ class AcceptedIf extends StringValidationAttribute
             $value = $value ? 'true' : 'false';
         }
 
-        return [
-            $this->field,
-            $value,
-        ];
-    }
-
-    public static function create(string ...$parameters): static
-    {
-        return parent::create(
-            $parameters[0],
-            self::parseBooleanValue($parameters[1])
-        );
+        return ["accepted_if:{$this->field},{$value}"];
     }
 }

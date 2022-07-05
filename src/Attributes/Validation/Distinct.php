@@ -6,7 +6,7 @@ use Attribute;
 use Spatie\LaravelData\Exceptions\CannotBuildValidationRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Distinct extends StringValidationAttribute
+class Distinct extends ValidationAttribute
 {
     public const Strict = 'strict';
     public const IgnoreCase = 'ignore_case';
@@ -15,21 +15,16 @@ class Distinct extends StringValidationAttribute
     {
     }
 
-    public static function keyword(): string
-    {
-        return 'distinct';
-    }
-
-    public function parameters(): array
+    public function getRules(): array
     {
         if ($this->mode === null) {
-            return [];
+            return ['distinct'];
         }
 
         if (! in_array($this->mode, [self::IgnoreCase, self::Strict])) {
             throw CannotBuildValidationRule::create('Distinct mode should be ignore_case or strict.');
         }
 
-        return [$this->mode];
+        return ["distinct:{$this->mode}"];
     }
 }

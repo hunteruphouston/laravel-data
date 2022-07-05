@@ -5,15 +5,10 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class IPv6 extends StringValidationAttribute
+class IPv6 extends ValidationAttribute
 {
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'ipv6';
-    }
-
-    public function parameters(): array
-    {
-        return [];
+        return ['ipv6'];
     }
 }
