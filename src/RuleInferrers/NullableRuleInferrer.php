@@ -2,16 +2,14 @@
 
 namespace Spatie\LaravelData\RuleInferrers;
 
-use Spatie\LaravelData\Attributes\Validation\Nullable;
 use Spatie\LaravelData\Support\DataProperty;
-use Spatie\LaravelData\Support\Validation\RulesCollection;
 
 class NullableRuleInferrer implements RuleInferrer
 {
-    public function handle(DataProperty $property, RulesCollection $rules): RulesCollection
+    public function handle(DataProperty $property, array $rules): array
     {
-        if ($property->type->isNullable) {
-            $rules->add(new Nullable());
+        if ($property->isNullable() && ! in_array('nullable', $rules)) {
+            $rules[] = 'nullable';
         }
 
         return $rules;

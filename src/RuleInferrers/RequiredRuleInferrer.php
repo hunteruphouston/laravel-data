@@ -2,45 +2,43 @@
 
 namespace Spatie\LaravelData\RuleInferrers;
 
-use Spatie\LaravelData\Attributes\Validation\BooleanType;
+use Illuminate\Validation\Rules\RequiredIf;
 use Spatie\LaravelData\Attributes\Validation\Nullable;
-use Spatie\LaravelData\Attributes\Validation\Present;
-use Spatie\LaravelData\Attributes\Validation\Required;
 use Spatie\LaravelData\Support\DataProperty;
-use Spatie\LaravelData\Support\Validation\RequiringRule;
-use Spatie\LaravelData\Support\Validation\RulesCollection;
 
 class RequiredRuleInferrer implements RuleInferrer
 {
-    public function handle(DataProperty $property, RulesCollection $rules): RulesCollection
+    public function handle(DataProperty $property, array $rules): array
     {
         if ($this->shouldAddRule($property, $rules)) {
-            $rules->add(new Required());
+            $rules[] = 'required';
         }
 
         return $rules;
     }
 
-    protected function shouldAddRule(DataProperty $property, RulesCollection $rules): bool
+    protected function shouldAddRule(DataProperty $property, array $rules): bool
     {
-        if ($property->type->isNullable || $property->type->isOptional) {
+        if ($property->isNullable()) {
             return false;
         }
 
-        if ($property->type->isDataCollectable && $rules->hasType(Present::class)) {
+        if ($property->isDataCollection() && in_array('present', $rules)) {
             return false;
         }
 
-        if ($rules->hasType(BooleanType::class)) {
-            return false;
-        }
+        foreach ($rules as $rule) {
+            if (in_array($rule, ['boolean', 'nullable'])) {
+                return false;
+            }
 
-        if ($rules->hasType(Nullable::class)) {
-            return false;
-        }
+            if (is_string($rule) && str_starts_with($rule, 'required')) {
+                return false;
+            }
 
-        if ($rules->hasType(RequiringRule::class)) {
-            return false;
+            if ($rule instanceof RequiredIf || $rule instanceof Nullable) {
+                return false;
+            }
         }
 
         return true;

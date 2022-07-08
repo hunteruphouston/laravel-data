@@ -5,19 +5,14 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class MultipleOf extends StringValidationAttribute
+class MultipleOf extends ValidationAttribute
 {
-    public function __construct(protected int | float $value)
+    public function __construct(private int | float $value)
     {
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'multiple_of';
-    }
-
-    public function parameters(): array
-    {
-        return [$this->value];
+        return ["multiple_of:{$this->value}"];
     }
 }

@@ -4,12 +4,11 @@ namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
 use Illuminate\Support\Arr;
-use Spatie\LaravelData\Support\Validation\RequiringRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class RequiredWithAll extends StringValidationAttribute implements RequiringRule
+class RequiredWithAll extends ValidationAttribute
 {
-    protected string|array $fields;
+    private string|array $fields;
 
     public function __construct(
         array | string ...$fields,
@@ -17,15 +16,8 @@ class RequiredWithAll extends StringValidationAttribute implements RequiringRule
         $this->fields = Arr::flatten($fields);
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'required_with_all';
-    }
-
-    public function parameters(): array
-    {
-        return [
-            $this->normalizeValue($this->fields),
-        ];
+        return ["required_with_all:{$this->normalizeValue($this->fields)}"];
     }
 }

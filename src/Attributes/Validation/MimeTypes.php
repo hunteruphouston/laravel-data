@@ -6,22 +6,17 @@ use Attribute;
 use Illuminate\Support\Arr;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class MimeTypes extends StringValidationAttribute
+class MimeTypes extends ValidationAttribute
 {
-    protected array $mimeTypes;
+    private array $mimeTypes;
 
     public function __construct(string | array ...$mimeTypes)
     {
         $this->mimeTypes = Arr::flatten($mimeTypes);
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'mimestypes';
-    }
-
-    public function parameters(): array
-    {
-        return [$this->normalizeValue($this->mimeTypes)];
+        return ["mimestypes:{$this->normalizeValue($this->mimeTypes)}"];
     }
 }

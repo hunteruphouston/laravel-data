@@ -4,12 +4,11 @@ namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
 use Illuminate\Support\Arr;
-use Spatie\LaravelData\Support\Validation\RequiringRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class RequiredWithout extends StringValidationAttribute implements RequiringRule
+class RequiredWithout extends ValidationAttribute
 {
-    protected string|array $fields;
+    private string|array $fields;
 
     public function __construct(
         array | string ...$fields,
@@ -17,15 +16,8 @@ class RequiredWithout extends StringValidationAttribute implements RequiringRule
         $this->fields = Arr::flatten($fields);
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'required_without';
-    }
-
-    public function parameters(): array
-    {
-        return [
-            $this->normalizeValue($this->fields),
-        ];
+        return ["required_without:{$this->normalizeValue($this->fields)}"];
     }
 }

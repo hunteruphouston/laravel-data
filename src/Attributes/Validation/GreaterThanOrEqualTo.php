@@ -5,19 +5,14 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class GreaterThanOrEqualTo extends StringValidationAttribute
+class GreaterThanOrEqualTo extends ValidationAttribute
 {
-    public function __construct(protected string $field)
+    public function __construct(private string $field)
     {
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'gte';
-    }
-
-    public function parameters(): array
-    {
-        return [$this->field];
+        return ["gte:{$this->field}"];
     }
 }

@@ -4,30 +4,21 @@ namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
 use Illuminate\Support\Arr;
-use Spatie\LaravelData\Support\Validation\RequiringRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class RequiredIf extends StringValidationAttribute implements RequiringRule
+class RequiredIf extends ValidationAttribute
 {
-    protected string|array $values;
+    private string|array $values;
 
     public function __construct(
-        protected string $field,
+        private string $field,
         array | string ...$values
     ) {
         $this->values = Arr::flatten($values);
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'required_if';
-    }
-
-    public function parameters(): array
-    {
-        return [
-            $this->field,
-            $this->normalizeValue($this->values),
-        ];
+        return ["required_if:{$this->field},{$this->normalizeValue($this->values)}"];
     }
 }

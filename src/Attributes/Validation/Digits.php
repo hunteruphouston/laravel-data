@@ -5,19 +5,14 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Digits extends StringValidationAttribute
+class Digits extends ValidationAttribute
 {
-    public function __construct(protected int $value)
+    public function __construct(private int $value)
     {
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'digits';
-    }
-
-    public function parameters(): array
-    {
-        return [$this->value];
+        return ["digits:{$this->value}"];
     }
 }

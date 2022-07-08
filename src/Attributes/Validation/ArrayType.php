@@ -6,22 +6,19 @@ use Attribute;
 use Illuminate\Support\Arr;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class ArrayType extends StringValidationAttribute
+class ArrayType extends ValidationAttribute
 {
-    protected array $keys;
+    private array $keys;
 
     public function __construct(array|string ...$keys)
     {
-        $this->keys = Arr::flatten($keys);
+        $this->keys = $keys;
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'array';
-    }
-
-    public function parameters(): array
-    {
-        return $this->keys;
+        return empty($this->keys)
+            ? ['array']
+            : ['array:' . implode(',', Arr::flatten($this->keys))];
     }
 }

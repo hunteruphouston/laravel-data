@@ -2,22 +2,15 @@
 
 namespace Spatie\LaravelData\Tests\RuleInferrers;
 
-use Illuminate\Validation\Rules\Enum as BaseEnum;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
 use ReflectionClass;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
-use Spatie\LaravelData\Attributes\Validation\ArrayType;
-use Spatie\LaravelData\Attributes\Validation\BooleanType;
-use Spatie\LaravelData\Attributes\Validation\Nullable;
-use Spatie\LaravelData\Attributes\Validation\Present;
-use Spatie\LaravelData\Attributes\Validation\Required;
-use Spatie\LaravelData\Attributes\Validation\RequiredIf;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
-use Spatie\LaravelData\Optional;
 use Spatie\LaravelData\RuleInferrers\RequiredRuleInferrer;
 use Spatie\LaravelData\Support\DataClass;
 use Spatie\LaravelData\Support\DataProperty;
-use Spatie\LaravelData\Support\Validation\RulesCollection;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
 use Spatie\LaravelData\Tests\TestCase;
 
@@ -39,9 +32,9 @@ class RequiredRuleInferrerTest extends TestCase
             public string $string;
         });
 
-        $rules = $this->inferrer->handle($dataProperty, new RulesCollection());
+        $rules = $this->inferrer->handle($dataProperty, []);
 
-        $this->assertEqualsCanonicalizing([new Required()], $rules->all());
+        $this->assertEqualsCanonicalizing(['required'], $rules);
     }
 
     /** @test */
@@ -51,9 +44,9 @@ class RequiredRuleInferrerTest extends TestCase
             public ?string $string;
         });
 
-        $rules = $this->inferrer->handle($dataProperty, new RulesCollection());
+        $rules = $this->inferrer->handle($dataProperty, []);
 
-        $this->assertEqualsCanonicalizing([], $rules->all());
+        $this->assertEqualsCanonicalizing([], $rules);
     }
 
     /** @test */
@@ -63,9 +56,9 @@ class RequiredRuleInferrerTest extends TestCase
             public string $string;
         });
 
-        $rules = $this->inferrer->handle($dataProperty, RulesCollection::create()->add(new RequiredIf('bla')));
+        $rules = $this->inferrer->handle($dataProperty, ['required_if:bla']);
 
-        $this->assertEqualsCanonicalizing(['required_if:bla'], $rules->all());
+        $this->assertEqualsCanonicalizing(['required_if:bla'], $rules);
     }
 
     /** @test */
@@ -75,12 +68,9 @@ class RequiredRuleInferrerTest extends TestCase
             public string $string;
         });
 
-        $rules = $this->inferrer->handle(
-            $dataProperty,
-            RulesCollection::create()->add(Required::create())
-        );
+        $rules = $this->inferrer->handle($dataProperty, [Rule::requiredIf(true)]);
 
-        $this->assertEqualsCanonicalizing(['required'], $rules->normalize());
+        $this->assertEqualsCanonicalizing([Rule::requiredIf(true)], $rules);
     }
 
     /** @test */
@@ -90,12 +80,9 @@ class RequiredRuleInferrerTest extends TestCase
             public string $string;
         });
 
-        $rules = $this->inferrer->handle(
-            $dataProperty,
-            RulesCollection::create()->add(BooleanType::create())
-        );
+        $rules = $this->inferrer->handle($dataProperty, ['boolean']);
 
-        $this->assertEqualsCanonicalizing([new BooleanType()], $rules->normalize());
+        $this->assertEqualsCanonicalizing(['boolean'], $rules);
     }
 
     /** @test */
@@ -105,12 +92,9 @@ class RequiredRuleInferrerTest extends TestCase
             public string $string;
         });
 
-        $rules = $this->inferrer->handle(
-            $dataProperty,
-            RulesCollection::create()->add(Nullable::create())
-        );
+        $rules = $this->inferrer->handle($dataProperty, ['nullable']);
 
-        $this->assertEqualsCanonicalizing([new Nullable()], $rules->normalize());
+        $this->assertEqualsCanonicalizing(['nullable'], $rules);
     }
 
     /** @test */
@@ -120,12 +104,9 @@ class RequiredRuleInferrerTest extends TestCase
             public string $string;
         });
 
-        $rules = $this->inferrer->handle(
-            $dataProperty,
-            RulesCollection::create()->add(new \Spatie\LaravelData\Attributes\Validation\Enum(new BaseEnum('SomeClass')))
-        );
+        $rules = $this->inferrer->handle($dataProperty, [new Enum('SomeClass')]);
 
-        $this->assertEqualsCanonicalizing(['required', new BaseEnum('SomeClass')], $rules->normalize());
+        $this->assertEqualsCanonicalizing(['required', new Enum('SomeClass')], $rules);
     }
 
     /** @test */
@@ -136,29 +117,15 @@ class RequiredRuleInferrerTest extends TestCase
             public DataCollection $collection;
         });
 
-        $rules = $this->inferrer->handle(
-            $dataProperty,
-            RulesCollection::create()->add(new Present(), new ArrayType())
-        );
+        $rules = $this->inferrer->handle($dataProperty, ['present', 'array']);
 
-        $this->assertEqualsCanonicalizing(['present', 'array'], $rules->normalize());
-    }
-
-    public function it_wont_add_required_rules_to_undefinable_properties()
-    {
-        $dataProperty = $this->getProperty(new class () extends Data {
-            public string|Optional $string;
-        });
-
-        $rules = $this->inferrer->handle($dataProperty, []);
-
-        $this->assertEqualsCanonicalizing([], $rules);
+        $this->assertEqualsCanonicalizing(['present', 'array'], $rules);
     }
 
     private function getProperty(object $class): DataProperty
     {
         $dataClass = DataClass::create(new ReflectionClass($class));
 
-        return $dataClass->properties->first();
+        return $dataClass->properties()[0];
     }
 }

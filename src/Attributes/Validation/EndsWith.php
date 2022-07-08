@@ -6,22 +6,17 @@ use Attribute;
 use Illuminate\Support\Arr;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class EndsWith extends StringValidationAttribute
+class EndsWith extends ValidationAttribute
 {
-    protected string|array $values;
+    private string|array $values;
 
     public function __construct(string | array ...$values)
     {
-        $this->values = Arr::flatten($values);
+        $this->values = $values;
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'ends_with';
-    }
-
-    public function parameters(): array
-    {
-        return [$this->normalizeValue($this->values)];
+        return ["ends_with:{$this->normalizeValue(Arr::flatten($this->values))}"];
     }
 }

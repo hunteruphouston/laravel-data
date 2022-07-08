@@ -6,24 +6,17 @@ use Attribute;
 use Illuminate\Support\Arr;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Prohibits extends StringValidationAttribute
+class Prohibits extends ValidationAttribute
 {
-    protected string|array $fields;
+    private string|array $fields;
 
     public function __construct(array | string ...$fields)
     {
         $this->fields = Arr::flatten($fields);
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'prohibits';
-    }
-
-    public function parameters(): array
-    {
-        return [
-            $this->normalizeValue($this->fields),
-        ];
+        return ["prohibits:{$this->normalizeValue($this->fields)}"];
     }
 }

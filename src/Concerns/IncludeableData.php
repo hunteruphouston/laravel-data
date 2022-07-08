@@ -2,26 +2,24 @@
 
 namespace Spatie\LaravelData\Concerns;
 
-use Closure;
 use Spatie\LaravelData\Support\PartialsParser;
-use Spatie\LaravelData\Support\PartialTrees;
 
 trait IncludeableData
 {
-    protected ?PartialTrees $partialTrees = null;
-
     protected array $includes = [];
 
     protected array $excludes = [];
 
-    protected array $only = [];
+    protected ?array $inclusionTree = null;
 
-    protected array $except = [];
+    protected ?array $exclusionTree = null;
 
-    public function withPartialTrees(
-        PartialTrees $partialTrees,
+    public function withPartialsTrees(
+        array $inclusionTree,
+        array $exclusionTree
     ): static {
-        $this->partialTrees = $partialTrees;
+        $this->inclusionTree = $inclusionTree;
+        $this->exclusionTree = $exclusionTree;
 
         return $this;
     }
@@ -40,57 +38,13 @@ trait IncludeableData
         return $this;
     }
 
-    public function only(string ...$only): static
+    public function getInclusionTree(): array
     {
-        $this->only = array_unique(array_merge($this->only, $only));
-
-        return $this;
+        return $this->inclusionTree ?? (new PartialsParser())->execute($this->includes);
     }
 
-    public function except(string ...$except): static
+    public function getExclusionTree(): array
     {
-        $this->except = array_unique(array_merge($this->except, $except));
-
-        return $this;
-    }
-
-    public function onlyWhen(string $only, bool|Closure $condition): static
-    {
-        $condition = $condition instanceof Closure
-            ? $condition($this)
-            : $condition;
-
-        if ($condition) {
-            $this->only($only);
-        }
-
-        return $this;
-    }
-
-    public function exceptWhen(string $except, bool|Closure $condition): static
-    {
-        $condition = $condition instanceof Closure
-            ? $condition($this)
-            : $condition;
-
-        if ($condition) {
-            $this->except($except);
-        }
-
-        return $this;
-    }
-
-    public function getPartialTrees(): PartialTrees
-    {
-        if ($this->partialTrees) {
-            return $this->partialTrees;
-        }
-
-        return new PartialTrees(
-            (new PartialsParser())->execute($this->includes),
-            (new PartialsParser())->execute($this->excludes),
-            (new PartialsParser())->execute($this->only),
-            (new PartialsParser())->execute($this->except),
-        );
+        return $this->exclusionTree ?? (new PartialsParser())->execute($this->excludes);
     }
 }

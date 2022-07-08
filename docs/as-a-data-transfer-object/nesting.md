@@ -1,6 +1,6 @@
 ---
 title: Nesting 
-weight: 3
+weight: 2
 ---
 
 It is possible to nest multiple data objects:

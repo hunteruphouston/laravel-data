@@ -6,28 +6,20 @@ use Attribute;
 use Illuminate\Support\Arr;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class ProhibitedUnless extends StringValidationAttribute
+class ProhibitedUnless extends ValidationAttribute
 {
-    protected string|array $values;
+    private string|array $values;
 
     public function __construct(
-        protected string $field,
+        private string $field,
         array | string ...$values
     ) {
         $this->values = Arr::flatten($values);
         ;
     }
 
-    public static function keyword(): string
+    public function getRules(): array
     {
-        return 'prohibited_unless';
-    }
-
-    public function parameters(): array
-    {
-        return [
-            $this->field,
-            $this->normalizeValue($this->values),
-        ];
+        return ["prohibited_unless:{$this->field},{$this->normalizeValue($this->values)}"];
     }
 }

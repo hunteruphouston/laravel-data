@@ -5,21 +5,16 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class CurrentPassword extends StringValidationAttribute
+class CurrentPassword extends ValidationAttribute
 {
-    public function __construct(protected ?string $guard = null)
+    public function __construct(private ?string $guard = null)
     {
     }
 
-    public static function keyword(): string
-    {
-        return 'current_password';
-    }
-
-    public function parameters(): array
+    public function getRules(): array
     {
         return $this->guard === null
-            ? []
-            : [$this->guard];
+            ? ['current_password']
+            : ["current_password:{$this->guard}"];
     }
 }
