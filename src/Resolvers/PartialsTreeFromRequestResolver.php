@@ -26,16 +26,16 @@ class PartialsTreeFromRequestResolver
         Request $request,
     ): PartialTrees {
         $requestedIncludesTree = $this->partialsParser->execute(
-            $request->has('include') ? $this->arrayFromRequest($request, 'includes') : []
+            $request->has('include') ? explode(',', $request->get('include')) : []
         );
         $requestedExcludesTree = $this->partialsParser->execute(
-            $request->has('exclude') ? $this->arrayFromRequest($request, 'exclude') : []
+            $request->has('exclude') ? explode(',', $request->get('exclude')) : []
         );
         $requestedOnlyTree = $this->partialsParser->execute(
-            $request->has('only') ? $this->arrayFromRequest($request, 'only') : []
+            $request->has('only') ? explode(',', $request->get('only')) : []
         );
         $requestedExceptTree = $this->partialsParser->execute(
-            $request->has('except') ? $this->arrayFromRequest($request, 'except') : []
+            $request->has('except') ? explode(',', $request->get('except')) : []
         );
 
         $dataClass = match (true) {
@@ -57,12 +57,5 @@ class PartialsTreeFromRequestResolver
             $partialTrees->only->merge($requestedOnlyTree->intersect($allowedRequestOnlyTree)),
             $partialTrees->except->merge($requestedExceptTree->intersect($allowedRequestExceptTree))
         );
-    }
-
-    private function arrayFromRequest(Request $request, string $key): array
-    {
-        $value = $request->get($key);
-
-        return is_array($value) ? $value : explode(',', $value);
     }
 }
