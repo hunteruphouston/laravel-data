@@ -10,20 +10,17 @@ trait IncludeableData
 {
     protected ?PartialTrees $partialTrees = null;
 
-    /** @var array<string, bool|Closure> */
     protected array $includes = [];
 
-    /** @var array<string, bool|Closure> */
     protected array $excludes = [];
 
-    /** @var array<string, bool|Closure> */
     protected array $only = [];
 
-    /** @var array<string, bool|Closure> */
     protected array $except = [];
 
-    public function withPartialTrees(PartialTrees $partialTrees): static
-    {
+    public function withPartialTrees(
+        PartialTrees $partialTrees,
+    ): static {
         $this->partialTrees = $partialTrees;
 
         return $this;
@@ -31,87 +28,56 @@ trait IncludeableData
 
     public function include(string ...$includes): static
     {
-        foreach ($includes as $include) {
-            $this->includes[$include] = true;
-        }
+        $this->includes = array_unique(array_merge($this->includes, $includes));
 
         return $this;
     }
 
     public function exclude(string ...$excludes): static
     {
-        foreach ($excludes as $exclude) {
-            $this->excludes[$exclude] = true;
-        }
+        $this->excludes = array_unique(array_merge($this->excludes, $excludes));
 
         return $this;
     }
 
     public function only(string ...$only): static
     {
-        foreach ($only as $onlyDefinition) {
-            $this->only[$onlyDefinition] = true;
-        }
+        $this->only = array_unique(array_merge($this->only, $only));
 
         return $this;
     }
 
     public function except(string ...$except): static
     {
-        foreach ($except as $exceptDefinition) {
-            $this->except[$exceptDefinition] = true;
-        }
-
-        return $this;
-    }
-
-    public function includeWhen(string $include, bool|Closure $condition): static
-    {
-        $this->includes[$include] = $condition;
-
-        return $this;
-    }
-
-    public function excludeWhen(string $exclude, bool|Closure $condition): static
-    {
-        $this->excludes[$exclude] = $condition;
+        $this->except = array_unique(array_merge($this->except, $except));
 
         return $this;
     }
 
     public function onlyWhen(string $only, bool|Closure $condition): static
     {
-        $this->only[$only] = $condition;
+        $condition = $condition instanceof Closure
+            ? $condition($this)
+            : $condition;
+
+        if ($condition) {
+            $this->only($only);
+        }
 
         return $this;
     }
 
     public function exceptWhen(string $except, bool|Closure $condition): static
     {
-        $this->except[$except] = $condition;
+        $condition = $condition instanceof Closure
+            ? $condition($this)
+            : $condition;
+
+        if ($condition) {
+            $this->except($except);
+        }
 
         return $this;
-    }
-
-    protected function includes(): array
-    {
-        return [];
-    }
-
-    protected function excludes(): array
-    {
-        return [];
-    }
-
-
-    protected function onlys(): array
-    {
-        return [];
-    }
-
-    protected function excepts(): array
-    {
-        return [];
     }
 
     public function getPartialTrees(): PartialTrees
@@ -120,22 +86,11 @@ trait IncludeableData
             return $this->partialTrees;
         }
 
-        $filter = fn (bool|null|Closure $condition, string $definition) => match (true) {
-            is_bool($condition) => $condition,
-            $condition === null => false,
-            is_callable($condition) => $condition($this),
-        };
-
-        $includes = collect($this->includes)->merge($this->includes())->filter($filter)->keys()->all();
-        $excludes = collect($this->excludes)->merge($this->excludes())->filter($filter)->keys()->all();
-        $only = collect($this->only)->merge($this->onlys())->filter($filter)->keys()->all();
-        $except = collect($this->except)->merge($this->excepts())->filter($filter)->keys()->all();
-
         return new PartialTrees(
-            (new PartialsParser())->execute($includes),
-            (new PartialsParser())->execute($excludes),
-            (new PartialsParser())->execute($only),
-            (new PartialsParser())->execute($except),
+            (new PartialsParser())->execute($this->includes),
+            (new PartialsParser())->execute($this->excludes),
+            (new PartialsParser())->execute($this->only),
+            (new PartialsParser())->execute($this->except),
         );
     }
 }

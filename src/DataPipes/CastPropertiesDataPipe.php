@@ -44,15 +44,11 @@ class CastPropertiesDataPipe implements DataPipe
     ): mixed {
         $shouldCast = $this->shouldBeCasted($property, $value);
 
-        if ($shouldCast === false) {
-            return $value;
-        }
-
-        if ($cast = $property->cast) {
+        if ($shouldCast && $cast = $property->cast) {
             return $cast->cast($property, $value, $castContext);
         }
 
-        if ($cast = $this->dataConfig->findGlobalCastForProperty($property)) {
+        if ($shouldCast && $cast = $this->dataConfig->findGlobalCastForProperty($property)) {
             return $cast->cast($property, $value, $castContext);
         }
 
