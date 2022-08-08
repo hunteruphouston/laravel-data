@@ -20,6 +20,6 @@ class ConditionalLazy extends Lazy
 
     public function shouldBeIncluded(): bool
     {
-        return (bool) ($this->condition)();
+        return ($this->condition)();
     }
 }
