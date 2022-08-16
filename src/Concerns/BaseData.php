@@ -15,7 +15,7 @@ use Spatie\LaravelData\DataPipes\CastPropertiesDataPipe;
 use Spatie\LaravelData\DataPipes\DefaultValuesDataPipe;
 use Spatie\LaravelData\DataPipes\MapPropertiesDataPipe;
 use Spatie\LaravelData\DataPipes\ValidatePropertiesDataPipe;
-use Spatie\LaravelData\Normalizers\ArrayableNormalizer;
+use Spatie\LaravelData\Normalizers\ArraybleNormalizer;
 use Spatie\LaravelData\Normalizers\ArrayNormalizer;
 use Spatie\LaravelData\Normalizers\ModelNormalizer;
 use Spatie\LaravelData\Normalizers\ObjectNormalizer;
@@ -56,11 +56,19 @@ trait BaseData
         );
     }
 
+    public static function throughPipeline(mixed ...$payloads): static
+    {
+        return app(DataFromSomethingResolver::class)->executeThroughPipeline(
+            static::class,
+            ...$payloads
+        );
+    }
+
     public static function normalizers(): array
     {
         return [
             ModelNormalizer::class,
-            ArrayableNormalizer::class,
+            ArraybleNormalizer::class,
             ObjectNormalizer::class,
             ArrayNormalizer::class,
         ];

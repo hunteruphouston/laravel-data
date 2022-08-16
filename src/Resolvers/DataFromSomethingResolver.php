@@ -9,7 +9,7 @@ use Spatie\LaravelData\DataPipeline;
 use Spatie\LaravelData\DataPipes\AuthorizedDataPipe;
 use Spatie\LaravelData\DataPipes\MapPropertiesDataPipe;
 use Spatie\LaravelData\DataPipes\ValidatePropertiesDataPipe;
-use Spatie\LaravelData\Normalizers\ArrayableNormalizer;
+use Spatie\LaravelData\Normalizers\ArraybleNormalizer;
 use Spatie\LaravelData\Support\DataConfig;
 use Spatie\LaravelData\Support\DataMethod;
 
@@ -27,6 +27,11 @@ class DataFromSomethingResolver
             return $data;
         }
 
+        return $this->executeThroughPipeline($class, ...$payloads);
+    }
+
+    public function executeThroughPipeline(string $class, mixed ...$payloads): BaseData
+    {
         $properties = array_reduce(
             $payloads,
             function (Collection $carry, mixed $payload) use ($class) {
@@ -70,7 +75,7 @@ class DataFromSomethingResolver
         foreach ($payloads as $payload) {
             if ($payload instanceof Request) {
                 DataPipeline::create()
-                    ->normalizer(ArrayableNormalizer::class)
+                    ->normalizer(ArraybleNormalizer::class)
                     ->into($class)
                     ->through(AuthorizedDataPipe::class)
                     ->through(MapPropertiesDataPipe::class)
