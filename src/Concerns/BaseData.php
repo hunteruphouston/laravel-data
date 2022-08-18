@@ -52,6 +52,14 @@ trait BaseData
         );
     }
 
+    public static function withoutMagicalCreationFrom(mixed ...$payloads): static
+    {
+        return app(DataFromSomethingResolver::class)->withoutMagicalCreation()->execute(
+            static::class,
+            ...$payloads
+        );
+    }
+
     public static function normalizers(): array
     {
         return config('data.normalizers');
