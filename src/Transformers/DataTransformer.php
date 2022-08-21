@@ -28,16 +28,16 @@ class DataTransformer
 
     public static function create(
         bool $transformValues,
-        WrapExecutionType $wrapExecutionType,
-        bool $mapPropertyNames,
+        bool $transformNames,
+        WrapExecutionType $wrapExecutionType
     ): self {
-        return new self($transformValues, $wrapExecutionType, $mapPropertyNames);
+        return new self($transformValues, $transformNames, $wrapExecutionType);
     }
 
     public function __construct(
         protected bool $transformValues,
+        protected bool $transformNames,
         protected WrapExecutionType $wrapExecutionType,
-        protected bool $mapPropertyNames,
     ) {
         $this->config = app(DataConfig::class);
     }
@@ -86,7 +86,7 @@ class DataTransformer
                     return $payload;
                 }
 
-                if ($this->mapPropertyNames && $property->outputMappedName) {
+                if ($this->transformNames && $property->outputMappedName) {
                     $name = $property->outputMappedName;
                 }
 
@@ -229,8 +229,8 @@ class DataTransformer
             default => throw new TypeError('Invalid wrap execution type')
         };
 
-        if ($value instanceof TransformableData && $this->transformValues) {
-            return $value->transform($this->transformValues, $wrapExecutionType, $this->mapPropertyNames, );
+        if ($value instanceof TransformableData && ($this->transformValues || $this->transformNames)) {
+            return $value->transform($this->transformValues, $this->transformNames, $wrapExecutionType);
         }
 
         return $value;

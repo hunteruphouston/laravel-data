@@ -37,14 +37,14 @@ trait BaseDataCollectable
      */
     public function transform(
         bool $transformValues = true,
+        bool $transformNames = true,
         WrapExecutionType $wrapExecutionType = WrapExecutionType::Disabled,
-        bool $mapPropertyNames = true,
     ): array {
         $transformer = new DataCollectableTransformer(
             $this->dataClass,
             $transformValues,
+            $transformNames,
             $wrapExecutionType,
-            $mapPropertyNames,
             $this->getPartialTrees(),
             $this->items,
             $this->getWrap(),

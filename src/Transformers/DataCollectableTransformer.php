@@ -19,8 +19,8 @@ class DataCollectableTransformer
     public function __construct(
         protected string $dataClass,
         protected bool $transformValues,
+        protected bool $transformNames,
         protected WrapExecutionType $wrapExecutionType,
-        protected bool $mapPropertyNames,
         protected PartialTrees $trees,
         protected Enumerable|CursorPaginator|Paginator $items,
         protected Wrap $wrap,
@@ -49,10 +49,10 @@ class DataCollectableTransformer
                 $this->transformValues,
                 fn (Enumerable $collection) => $collection->map(fn (TransformableData $data) => $data->transform(
                     $this->transformValues,
+                    $this->transformNames,
                     $this->wrapExecutionType->shouldExecute()
                         ? WrapExecutionType::TemporarilyDisabled
-                        : $this->wrapExecutionType,
-                    $this->mapPropertyNames,
+                        : $this->wrapExecutionType
                 ))
             )
             ->all();
