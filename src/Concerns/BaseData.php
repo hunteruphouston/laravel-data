@@ -96,9 +96,8 @@ trait BaseData
 
     public function transform(
         bool $transformValues = true,
-        bool $mapPropertyNames = true,
         WrapExecutionType $wrapExecutionType = WrapExecutionType::Disabled,
     ): array {
-        return DataTransformer::create($transformValues, $mapPropertyNames, $wrapExecutionType)->transform($this);
+        return DataTransformer::create($transformValues, $wrapExecutionType)->transform($this);
     }
 }
