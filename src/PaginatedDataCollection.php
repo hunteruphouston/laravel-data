@@ -19,7 +19,6 @@ use Spatie\LaravelData\Support\EloquentCasts\DataCollectionEloquentCast;
  * @template TValue
  *
  * @implements  DataCollectable<TKey, TValue>
- * @uses BaseDataCollectable<TKey, TValue>
  */
 class PaginatedDataCollection implements DataCollectable
 {
@@ -27,6 +26,8 @@ class PaginatedDataCollection implements DataCollectable
     use IncludeableData;
     use WrappableData;
     use TransformableData;
+
+    /** @use \Spatie\LaravelData\Concerns\BaseDataCollectable<TKey, TValue> */
     use BaseDataCollectable;
 
     protected Paginator $items;
