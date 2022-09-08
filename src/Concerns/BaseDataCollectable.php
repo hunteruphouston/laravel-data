@@ -21,10 +21,10 @@ trait BaseDataCollectable
     /**  @return \ArrayIterator<TKey, TValue> */
     public function getIterator(): ArrayIterator
     {
-        /** @var array<TValue> $data */
-        $data = $this->transform(transformValues: false);
-
-        return new ArrayIterator($data);
+        return new ArrayIterator($this->transform(
+            transformValues: false,
+            mapPropertyNames: false,
+        ));
     }
 
     public function count(): int
@@ -37,11 +37,13 @@ trait BaseDataCollectable
      */
     public function transform(
         bool $transformValues = true,
+        bool $mapPropertyNames = true,
         WrapExecutionType $wrapExecutionType = WrapExecutionType::Disabled,
     ): array {
         $transformer = new DataCollectableTransformer(
             $this->dataClass,
             $transformValues,
+            $mapPropertyNames,
             $wrapExecutionType,
             $this->getPartialTrees(),
             $this->items,

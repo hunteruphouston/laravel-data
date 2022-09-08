@@ -20,6 +20,7 @@ interface TransformableData extends JsonSerializable, Jsonable, Arrayable, Eloqu
 
     public function transform(
         bool $transformValues = true,
+        bool $mapPropertyNames = true,
         WrapExecutionType $wrapExecutionType = WrapExecutionType::Disabled,
     ): array;
 
