@@ -20,7 +20,6 @@ use Spatie\LaravelData\Support\TreeNodes\AllTreeNode;
 use Spatie\LaravelData\Support\TreeNodes\ExcludedTreeNode;
 use Spatie\LaravelData\Support\TreeNodes\PartialTreeNode;
 use Spatie\LaravelData\Support\Wrapping\WrapExecutionType;
-use TypeError;
 
 class DataTransformer
 {
@@ -28,14 +27,16 @@ class DataTransformer
 
     public static function create(
         bool $transformValues,
-        WrapExecutionType $wrapExecutionType
+        WrapExecutionType $wrapExecutionType,
+        bool $mapPropertyNames,
     ): self {
-        return new self($transformValues, $wrapExecutionType);
+        return new self($transformValues, $wrapExecutionType, $mapPropertyNames);
     }
 
     public function __construct(
         protected bool $transformValues,
         protected WrapExecutionType $wrapExecutionType,
+        protected bool $mapPropertyNames,
     ) {
         $this->config = app(DataConfig::class);
     }
@@ -84,7 +85,7 @@ class DataTransformer
                     return $payload;
                 }
 
-                if ($property->outputMappedName) {
+                if ($this->mapPropertyNames && $property->outputMappedName) {
                     $name = $property->outputMappedName;
                 }
 
@@ -217,18 +218,12 @@ class DataTransformer
             $value->withPartialTrees($trees);
         }
 
-        $wrapExecutionType = match (true) {
-            $value instanceof BaseData && $this->wrapExecutionType === WrapExecutionType::Enabled => WrapExecutionType::TemporarilyDisabled,
-            $value instanceof BaseData && $this->wrapExecutionType === WrapExecutionType::Disabled => WrapExecutionType::Disabled,
-            $value instanceof BaseData && $this->wrapExecutionType === WrapExecutionType::TemporarilyDisabled => WrapExecutionType::TemporarilyDisabled,
-            $value instanceof BaseDataCollectable && $this->wrapExecutionType === WrapExecutionType::Enabled => WrapExecutionType::Enabled,
-            $value instanceof BaseDataCollectable && $this->wrapExecutionType === WrapExecutionType::Disabled => WrapExecutionType::Disabled,
-            $value instanceof BaseDataCollectable && $this->wrapExecutionType === WrapExecutionType::TemporarilyDisabled => WrapExecutionType::Enabled,
-            default => throw new TypeError('Invalid wrap execution type')
-        };
-
         if ($value instanceof TransformableData && $this->transformValues) {
-            return $value->transform($this->transformValues, $wrapExecutionType);
+            return $value->transform(
+                $this->transformValues,
+                $this->wrapExecutionType->selectedBy($value),
+                $this->mapPropertyNames,
+            );
         }
 
         return $value;
