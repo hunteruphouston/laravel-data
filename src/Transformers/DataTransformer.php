@@ -28,16 +28,14 @@ class DataTransformer
 
     public static function create(
         bool $transformValues,
-        WrapExecutionType $wrapExecutionType,
-        bool $mapPropertyNames,
+        WrapExecutionType $wrapExecutionType
     ): self {
-        return new self($transformValues, $wrapExecutionType, $mapPropertyNames);
+        return new self($transformValues, $wrapExecutionType);
     }
 
     public function __construct(
         protected bool $transformValues,
         protected WrapExecutionType $wrapExecutionType,
-        protected bool $mapPropertyNames,
     ) {
         $this->config = app(DataConfig::class);
     }
@@ -86,7 +84,7 @@ class DataTransformer
                     return $payload;
                 }
 
-                if ($this->mapPropertyNames && $property->outputMappedName) {
+                if ($property->outputMappedName) {
                     $name = $property->outputMappedName;
                 }
 
@@ -230,7 +228,7 @@ class DataTransformer
         };
 
         if ($value instanceof TransformableData && $this->transformValues) {
-            return $value->transform($this->transformValues, $wrapExecutionType, $this->mapPropertyNames,);
+            return $value->transform($this->transformValues, $wrapExecutionType);
         }
 
         return $value;
