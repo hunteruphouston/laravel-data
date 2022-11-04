@@ -1,16 +1,28 @@
 <?php
 
+namespace Spatie\LaravelData\Tests\Normalizers;
+
 use Spatie\LaravelData\Exceptions\CannotCreateData;
 use Spatie\LaravelData\Tests\Fakes\MultiData;
+use Spatie\LaravelData\Tests\TestCase;
 
-it('can create a data object from JSON', function () {
-    $originalData = new MultiData('Hello', 'World');
+class JsonNormalizerTest extends TestCase
+{
+    /** @test */
+    public function it_can_create_a_data_object_from_json()
+    {
+        $originalData = new MultiData('Hello', 'World');
 
-    $createdData = MultiData::from($originalData->toJson());
+        $createdData = MultiData::from($originalData->toJson());
 
-    expect($createdData)->toEqual($originalData);
-});
+        $this->assertEquals($originalData, $createdData);
+    }
 
-it("won't create a data object from a regular string", function () {
-    MultiData::from('Hello World');
-})->throws(CannotCreateData::class);
+    /** @test */
+    public function it_wont_create_a_data_object_from_a_regular_string()
+    {
+        $this->expectException(CannotCreateData::class);
+
+        MultiData::from('Hello World');
+    }
+}

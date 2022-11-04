@@ -4,9 +4,7 @@ namespace Spatie\LaravelData\Tests\TestSupport;
 
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
-
-use function PHPUnit\Framework\assertTrue;
-
+use PHPUnit\Framework\Assert;
 use Spatie\LaravelData\Data;
 
 /**
@@ -34,7 +32,7 @@ class DataValidationAsserter
     {
         $this->dataClass::validate($payload);
 
-        expect(true)->toBeTrue();
+        Assert::assertTrue(true);
 
         return $this;
     }
@@ -45,12 +43,12 @@ class DataValidationAsserter
         try {
             $this->dataClass::validate($payload);
         } catch (ValidationException $exception) {
-            expect(true)->toBeTrue();
+            Assert::assertTrue(true);
 
             return $this;
         }
 
-        assertTrue(false, 'No validation errors');
+        Assert::assertTrue(false, 'No validation errors');
 
         return $this;
     }
@@ -69,7 +67,7 @@ class DataValidationAsserter
             ->sortKeys()
             ->all();
 
-        expect($inferredRules)->toEqual($rules);
+        Assert::assertEquals($rules, $inferredRules);
 
         return $this;
     }

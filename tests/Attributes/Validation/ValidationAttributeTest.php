@@ -1,72 +1,90 @@
 <?php
 
+namespace Spatie\LaravelData\Tests\Attributes\Validation;
+
 use Carbon\CarbonImmutable;
+use DateTimeZone;
+use Generator;
 use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Attributes\Validation\ValidationAttribute;
+use Spatie\LaravelData\Tests\TestCase;
 
-it('can get a string representation of rules', function () {
-    $rule = new StringType();
+class ValidationAttributeTest extends TestCase
+{
+    /** @test */
+    public function it_can_get_a_string_representation_of_rules()
+    {
+        $rule = new StringType();
 
-    expect((string) $rule)->toEqual('string');
-});
+        $this->assertEquals('string', (string) $rule);
+    }
 
-it('can normalize values', function ($input, $output) {
-    $normalizer = new class () extends ValidationAttribute {
-        public function execute(mixed $value): mixed
-        {
-            return $this->normalizeValue($value);
-        }
+    /**
+     * @test
+     * @dataProvider valuesDataProvider
+     */
+    public function it_can_normalize_values(mixed $input, mixed $output)
+    {
+        $normalizer = new class () extends ValidationAttribute {
+            public function execute(mixed $value): mixed
+            {
+                return $this->normalizeValue($value);
+            }
 
-        public function getRules(): array
-        {
-            return [];
-        }
+            public function getRules(): array
+            {
+                return [];
+            }
 
-        public static function create(string ...$parameters): static
-        {
-            return new self();
-        }
+            public static function create(string ...$parameters): static
+            {
+                return new self();
+            }
 
-        public static function keyword(): string
-        {
-            return '';
-        }
-    };
+            public static function keyword(): string
+            {
+                return '';
+            }
+        };
 
-    expect($normalizer->execute($input))->toEqual($output);
-})->with(function () {
-    yield [
-        'input' => 'Hello world',
-        'output' => 'Hello world',
-    ];
+        $this->assertEquals($output, $normalizer->execute($input));
+    }
 
-    yield [
-        'input' => 42,
-        'output' => '42',
-    ];
+    public function valuesDataProvider(): Generator
+    {
+        yield [
+            'input' => 'Hello world',
+            'output' => 'Hello world',
+        ];
 
-    yield [
-        'input' => 3.14,
-        'output' => '3.14',
-    ];
+        yield [
+            'input' => 42,
+            'output' => '42',
+        ];
 
-    yield [
-        'input' => true,
-        'output' => 'true',
-    ];
+        yield [
+            'input' => 3.14,
+            'output' => '3.14',
+        ];
 
-    yield [
-        'input' => false,
-        'output' => 'false',
-    ];
+        yield [
+            'input' => true,
+            'output' => 'true',
+        ];
 
-    yield [
-        'input' => ['a', 'b', 'c'],
-        'output' => 'a,b,c',
-    ];
+        yield [
+            'input' => false,
+            'output' => 'false',
+        ];
 
-    yield [
-        'input' => CarbonImmutable::create(2020, 05, 16, 0, 0, 0, new DateTimeZone('Europe/Brussels')),
-        'output' => '2020-05-16T00:00:00+02:00',
-    ];
-});
+        yield [
+            'input' => ['a', 'b', 'c'],
+            'output' => 'a,b,c',
+        ];
+
+        yield [
+            'input' => CarbonImmutable::create(2020, 05, 16, 0, 0, 0, new DateTimeZone('Europe/Brussels')),
+            'output' => '2020-05-16T00:00:00+02:00',
+        ];
+    }
+}

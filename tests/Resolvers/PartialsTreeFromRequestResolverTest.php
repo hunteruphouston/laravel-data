@@ -1,5 +1,8 @@
 <?php
 
+namespace Spatie\LaravelData\Tests\Resolvers;
+
+use Generator;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
@@ -12,204 +15,236 @@ use Spatie\LaravelData\Support\TreeNodes\PartialTreeNode;
 use Spatie\LaravelData\Support\TreeNodes\TreeNode;
 use Spatie\LaravelData\Tests\Fakes\LazyData;
 use Spatie\LaravelData\Tests\Fakes\MultiLazyData;
+use Spatie\LaravelData\Tests\TestCase;
 
-beforeEach(function () {
-    $this->resolver = resolve(PartialsTreeFromRequestResolver::class);
-});
+class PartialsTreeFromRequestResolverTest extends TestCase
+{
+    private PartialsTreeFromRequestResolver $resolver;
 
-it('will correctly reduce a tree based upon allowed includes', function (
-    ?array $lazyDataAllowedIncludes,
-    ?array $dataAllowedIncludes,
-    ?string $requestedAllowedIncludes,
-    TreeNode $expectedIncludes
-) {
-    LazyData::$allowedIncludes = $lazyDataAllowedIncludes;
+    public function setUp(): void
+    {
+        parent::setUp();
 
-    $data = new class (
-        'Hello',
-        LazyData::from('Hello'),
-        LazyData::collection(['Hello', 'World'])
-    ) extends Data {
-        public static ?array $allowedIncludes;
-
-        public function __construct(
-            public string $property,
-            public LazyData $nested,
-            #[DataCollectionOf(LazyData::class)]
-            public DataCollection $collection,
-        ) {
-        }
-
-        public static function allowedRequestIncludes(): ?array
-        {
-            return static::$allowedIncludes;
-        }
-    };
-
-    $data::$allowedIncludes = $dataAllowedIncludes;
-
-    $request = request();
-
-    if ($requestedAllowedIncludes !== null) {
-        $request->merge([
-            'include' => $requestedAllowedIncludes,
-        ]);
+        $this->resolver = resolve(PartialsTreeFromRequestResolver::class);
     }
 
-    $trees = $this->resolver->execute($data, $request);
+    /**
+     * @test
+     * @dataProvider allowedIncludesDataProvider
+     */
+    public function it_will_correctly_reduce_a_tree_based_upon_allowed_includes(
+        ?array $lazyDataAllowedIncludes,
+        ?array $dataAllowedIncludes,
+        ?string $requestedAllowedIncludes,
+        TreeNode $expectedIncludes
+    ) {
+        LazyData::$allowedIncludes = $lazyDataAllowedIncludes;
 
-    expect($trees->lazyIncluded)->toEqual($expectedIncludes);
-})->with(function () {
-    yield 'disallowed property inclusion' => [
-        'lazyDataAllowedIncludes' => [],
-        'dataAllowedIncludes' => [],
-        'requestedIncludes' => 'property',
-        'expectedIncludes' => new ExcludedTreeNode(),
-    ];
+        $data = new class (
+            'Hello',
+            LazyData::from('Hello'),
+            LazyData::collection(['Hello', 'World'])
+        ) extends Data {
+            public static ?array $allowedIncludes;
 
-    yield 'allowed property inclusion' => [
-        'lazyDataAllowedIncludes' => [],
-        'dataAllowedIncludes' => ['property'],
-        'requestedIncludes' => 'property',
-        'expectedIncludes' => new PartialTreeNode([
-            'property' => new ExcludedTreeNode(),
-        ]),
-    ];
+            public function __construct(
+                public string $property,
+                public LazyData $nested,
+                #[DataCollectionOf(LazyData::class)]
+                public DataCollection $collection,
+            ) {
+            }
 
-    yield 'allowed data property inclusion without nesting' => [
-        'lazyDataAllowedIncludes' => [],
-        'dataAllowedIncludes' => ['nested'],
-        'requestedIncludes' => 'nested.name',
-        'expectedIncludes' => new PartialTreeNode([
-            'nested' => new ExcludedTreeNode(),
-        ]),
-    ];
+            public static function allowedRequestIncludes(): ?array
+            {
+                return static::$allowedIncludes;
+            }
+        };
 
-    yield 'allowed data property inclusion with nesting' => [
-        'lazyDataAllowedIncludes' => ['name'],
-        'dataAllowedIncludes' => ['nested'],
-        'requestedIncludes' => 'nested.name',
-        'expectedIncludes' => new PartialTreeNode([
-            'nested' => new PartialTreeNode([
-                'name' => new ExcludedTreeNode(),
-            ]),
-        ]),
-    ];
+        $data::$allowedIncludes = $dataAllowedIncludes;
 
-    yield 'allowed data collection property inclusion without nesting' => [
-        'lazyDataAllowedIncludes' => [],
-        'dataAllowedIncludes' => ['collection'],
-        'requestedIncludes' => 'collection.name',
-        'expectedIncludes' => new PartialTreeNode([
-            'collection' => new ExcludedTreeNode(),
-        ]),
-    ];
+        $request = request();
 
-    yield 'allowed data collection property inclusion with nesting' => [
-        'lazyDataAllowedIncludes' => ['name'],
-        'dataAllowedIncludes' => ['collection'],
-        'requestedIncludes' => 'collection.name',
-        'expectedIncludes' => new PartialTreeNode([
-            'collection' => new PartialTreeNode([
-                'name' => new ExcludedTreeNode(),
-            ]),
-        ]),
-    ];
-
-    yield 'allowed nested data property inclusion without defining allowed includes on nested' => [
-        'lazyDataAllowedIncludes' => null,
-        'dataAllowedIncludes' => ['nested'],
-        'requestedIncludes' => 'nested.name',
-        'expectedIncludes' => new PartialTreeNode([
-            'nested' => new PartialTreeNode([
-                'name' => new ExcludedTreeNode(),
-            ]),
-        ]),
-    ];
-
-    yield 'allowed all nested data property inclusion without defining allowed includes on nested' => [
-        'lazyDataAllowedIncludes' => null,
-        'dataAllowedIncludes' => ['nested'],
-        'requestedIncludes' => 'nested.*',
-        'expectedIncludes' => new PartialTreeNode([
-            'nested' => new AllTreeNode(),
-        ]),
-    ];
-
-    yield 'disallowed all nested data property inclusion ' => [
-        'lazyDataAllowedIncludes' => [],
-        'dataAllowedIncludes' => ['nested'],
-        'requestedIncludes' => 'nested.*',
-        'expectedIncludes' => new PartialTreeNode([
-            'nested' => new ExcludedTreeNode(),
-        ]),
-    ];
-
-    yield 'multi property inclusion' => [
-        'lazyDataAllowedIncludes' => null,
-        'dataAllowedIncludes' => ['nested', 'property'],
-        'requestedIncludes' => 'nested.*,property',
-        'expectedIncludes' => new PartialTreeNode([
-            'property' => new ExcludedTreeNode(),
-            'nested' => new AllTreeNode(),
-        ]),
-    ];
-
-    yield 'without property inclusion' => [
-        'lazyDataAllowedIncludes' => null,
-        'dataAllowedIncludes' => ['nested', 'property'],
-        'requestedIncludes' => null,
-        'expectedIncludes' => new DisabledTreeNode(),
-    ];
-});
-
-it('can combine request and manual includes', function () {
-    $dataclass = new class (
-        Lazy::create(fn () => 'Rick Astley'),
-        Lazy::create(fn () => 'Never gonna give you up'),
-        Lazy::create(fn () => 1986),
-    ) extends MultiLazyData {
-        public static function allowedRequestIncludes(): ?array
-        {
-            return null;
+        if ($requestedAllowedIncludes !== null) {
+            $request->merge([
+                'include' => $requestedAllowedIncludes,
+            ]);
         }
-    };
 
-    $data = $dataclass->include('name')->toResponse(request()->merge([
-        'include' => 'artist',
-    ]))->getData(true);
+        $trees = $this->resolver->execute($data, $request);
 
-    expect($data)->toMatchArray([
-        'artist' => 'Rick Astley',
-        'name' => 'Never gonna give you up',
-    ]);
-});
+        $this->assertEquals(
+            $expectedIncludes,
+            $trees->lazyIncluded
+        );
+    }
 
-it('handles parsing includes from request', function (array $input, array $expected) {
-    $dataclass = new class (
-        Lazy::create(fn () => 'Rick Astley'),
-        Lazy::create(fn () => 'Never gonna give you up'),
-        Lazy::create(fn () => 1986),
-    ) extends MultiLazyData {
-        public static function allowedRequestIncludes(): ?array
-        {
-            return ['*'];
-        }
-    };
+    public function allowedIncludesDataProvider(): Generator
+    {
+        yield 'disallowed property inclusion' => [
+            'lazyDataAllowedIncludes' => [],
+            'dataAllowedIncludes' => [],
+            'requestedIncludes' => 'property',
+            'expectedIncludes' => new ExcludedTreeNode(),
+        ];
 
-    $request = request()->merge($input);
+        yield 'allowed property inclusion' => [
+            'lazyDataAllowedIncludes' => [],
+            'dataAllowedIncludes' => ['property'],
+            'requestedIncludes' => 'property',
+            'expectedIncludes' => new PartialTreeNode([
+                'property' => new ExcludedTreeNode(),
+            ]),
+        ];
 
-    $data = $dataclass->toResponse($request)->getData(assoc: true);
+        yield 'allowed data property inclusion without nesting' => [
+            'lazyDataAllowedIncludes' => [],
+            'dataAllowedIncludes' => ['nested'],
+            'requestedIncludes' => 'nested.name',
+            'expectedIncludes' => new PartialTreeNode([
+                'nested' => new ExcludedTreeNode(),
+            ]),
+        ];
 
-    expect($data)->toHaveKeys($expected);
-})->with(function () {
-    yield 'input as array' => [
-        'input' => ['include' => ['artist', 'name']],
-        'expected' => ['artist', 'name'],
-    ];
+        yield 'allowed data property inclusion with nesting' => [
+            'lazyDataAllowedIncludes' => ['name'],
+            'dataAllowedIncludes' => ['nested'],
+            'requestedIncludes' => 'nested.name',
+            'expectedIncludes' => new PartialTreeNode([
+                'nested' => new PartialTreeNode([
+                    'name' => new ExcludedTreeNode(),
+                ]),
+            ]),
+        ];
 
-    yield 'input as comma separated' => [
-        'input' => ['include' => 'artist,name'],
-        'expected' => ['artist', 'name'],
-    ];
-});
+        yield 'allowed data collection property inclusion without nesting' => [
+            'lazyDataAllowedIncludes' => [],
+            'dataAllowedIncludes' => ['collection'],
+            'requestedIncludes' => 'collection.name',
+            'expectedIncludes' => new PartialTreeNode([
+                'collection' => new ExcludedTreeNode(),
+            ]),
+        ];
+
+        yield 'allowed data collection property inclusion with nesting' => [
+            'lazyDataAllowedIncludes' => ['name'],
+            'dataAllowedIncludes' => ['collection'],
+            'requestedIncludes' => 'collection.name',
+            'expectedIncludes' => new PartialTreeNode([
+                'collection' => new PartialTreeNode([
+                    'name' => new ExcludedTreeNode(),
+                ]),
+            ]),
+        ];
+
+        yield 'allowed nested data property inclusion without defining allowed includes on nested' => [
+            'lazyDataAllowedIncludes' => null,
+            'dataAllowedIncludes' => ['nested'],
+            'requestedIncludes' => 'nested.name',
+            'expectedIncludes' => new PartialTreeNode([
+                'nested' => new PartialTreeNode([
+                    'name' => new ExcludedTreeNode(),
+                ]),
+            ]),
+        ];
+
+        yield 'allowed all nested data property inclusion without defining allowed includes on nested' => [
+            'lazyDataAllowedIncludes' => null,
+            'dataAllowedIncludes' => ['nested'],
+            'requestedIncludes' => 'nested.*',
+            'expectedIncludes' => new PartialTreeNode([
+                'nested' => new AllTreeNode(),
+            ]),
+        ];
+
+        yield 'disallowed all nested data property inclusion ' => [
+            'lazyDataAllowedIncludes' => [],
+            'dataAllowedIncludes' => ['nested'],
+            'requestedIncludes' => 'nested.*',
+            'expectedIncludes' => new PartialTreeNode([
+                'nested' => new ExcludedTreeNode(),
+            ]),
+        ];
+
+        yield 'multi property inclusion' => [
+            'lazyDataAllowedIncludes' => null,
+            'dataAllowedIncludes' => ['nested', 'property'],
+            'requestedIncludes' => 'nested.*,property',
+            'expectedIncludes' => new PartialTreeNode([
+                'property' => new ExcludedTreeNode(),
+                'nested' => new AllTreeNode(),
+            ]),
+        ];
+
+        yield 'without property inclusion' => [
+            'lazyDataAllowedIncludes' => null,
+            'dataAllowedIncludes' => ['nested', 'property'],
+            'requestedIncludes' => null,
+            'expectedIncludes' => new DisabledTreeNode(),
+        ];
+    }
+
+    /** @test */
+    public function it_can_combine_request_and_manual_includes()
+    {
+        $dataclass = new class (
+            Lazy::create(fn () => 'Rick Astley'),
+            Lazy::create(fn () => 'Never gonna give you up'),
+            Lazy::create(fn () => 1986),
+        ) extends MultiLazyData {
+            public static function allowedRequestIncludes(): ?array
+            {
+                return null;
+            }
+        };
+
+        $data = $dataclass->include('name')->toResponse(request()->merge([
+            'include' => 'artist',
+        ]))->getData(true);
+
+        $this->assertEquals([
+            'artist' => 'Rick Astley',
+            'name' => 'Never gonna give you up',
+        ], $data);
+    }
+
+    /**
+     * @test
+     * @dataProvider requestInputProvider
+     */
+    public function it_handles_parsing_includes_from_request(array $input, array $expected)
+    {
+        $dataclass = new class (
+            Lazy::create(fn () => 'Rick Astley'),
+            Lazy::create(fn () => 'Never gonna give you up'),
+            Lazy::create(fn () => 1986),
+        ) extends MultiLazyData {
+            public static function allowedRequestIncludes(): ?array
+            {
+                return ['*'];
+            }
+        };
+
+        $request = request()->merge($input);
+
+        $data = $dataclass->toResponse($request)->getData(assoc: true);
+
+        $this->assertEquals(
+            array_keys($data),
+            $expected,
+        );
+    }
+
+    protected function requestInputProvider()
+    {
+        yield 'input as array' => [
+            'input' => ['include' => ['artist', 'name']],
+            'expected' => ['artist', 'name'],
+        ];
+
+        yield 'input as comma separated' => [
+            'input' => ['include' => 'artist,name'],
+            'expected' => ['artist', 'name'],
+        ];
+    }
+}

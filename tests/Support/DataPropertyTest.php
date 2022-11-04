@@ -1,5 +1,8 @@
 <?php
 
+namespace Spatie\LaravelData\Tests\Support;
+
+use ReflectionProperty;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Attributes\MapOutputName;
@@ -10,119 +13,133 @@ use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
 use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Support\DataProperty;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
+use Spatie\LaravelData\Tests\TestCase;
 use Spatie\LaravelData\Transformers\DateTimeInterfaceTransformer;
 
-function resolveHelper(
-    object $class,
-    bool $hasDefaultValue = false,
-    mixed $defaultValue = null
-): DataProperty {
-    $reflectionProperty = new ReflectionProperty($class, 'property');
+class DataPropertyTest extends TestCase
+{
+    /** @test */
+    public function it_can_get_the_cast_attribute_with_arguments()
+    {
+        $helper = $this->resolveHelper(new class () {
+            #[WithCast(DateTimeInterfaceCast::class, 'd-m-y')]
+            public SimpleData $property;
+        });
 
-    return DataProperty::create($reflectionProperty, $hasDefaultValue, $defaultValue);
-}
+        $this->assertEquals(new DateTimeInterfaceCast('d-m-y'), $helper->cast);
+    }
 
-it('can get the cast attribute with arguments', function () {
-    $helper = resolveHelper(new class () {
-        #[WithCast(DateTimeInterfaceCast::class, 'd-m-y')]
-        public SimpleData $property;
-    });
+    /** @test */
+    public function it_can_get_the_transformer_attribute()
+    {
+        $helper = $this->resolveHelper(new class () {
+            #[WithTransformer(DateTimeInterfaceTransformer::class)]
+            public SimpleData $property;
+        });
 
-    expect($helper->cast)->toEqual(new DateTimeInterfaceCast('d-m-y'));
-});
+        $this->assertEquals(new DateTimeInterfaceTransformer(), $helper->transformer);
+    }
 
-it('can get the transformer attribute', function () {
-    $helper = resolveHelper(new class () {
-        #[WithTransformer(DateTimeInterfaceTransformer::class)]
-        public SimpleData $property;
-    });
+    /** @test */
+    public function it_can_get_the_transformer_attribute_with_arguments()
+    {
+        $helper = $this->resolveHelper(new class () {
+            #[WithTransformer(DateTimeInterfaceTransformer::class, 'd-m-y')]
+            public SimpleData $property;
+        });
 
-    expect($helper->transformer)->toEqual(new DateTimeInterfaceTransformer());
-});
+        $this->assertEquals(new DateTimeInterfaceTransformer('d-m-y'), $helper->transformer);
+    }
 
-it('can get the transformer attribute with arguments', function () {
-    $helper = resolveHelper(new class () {
-        #[WithTransformer(DateTimeInterfaceTransformer::class, 'd-m-y')]
-        public SimpleData $property;
-    });
+    /** @test */
+    public function it_can_get_the_mapped_input_name()
+    {
+        $helper = $this->resolveHelper(new class () {
+            #[MapInputName('other')]
+            public SimpleData $property;
+        });
 
-    expect($helper->transformer)->toEqual(new DateTimeInterfaceTransformer('d-m-y'));
-});
+        $this->assertEquals('other', $helper->inputMappedName);
+    }
 
-it('can get the mapped input name', function () {
-    $helper = resolveHelper(new class () {
-        #[MapInputName('other')]
-        public SimpleData $property;
-    });
+    /** @test */
+    public function it_can_get_the_mapped_output_name()
+    {
+        $helper = $this->resolveHelper(new class () {
+            #[MapOutputName('other')]
+            public SimpleData $property;
+        });
 
-    expect($helper->inputMappedName)->toEqual('other');
-});
+        $this->assertEquals('other', $helper->outputMappedName);
+    }
 
-it('can get the mapped output name', function () {
-    $helper = resolveHelper(new class () {
-        #[MapOutputName('other')]
-        public SimpleData $property;
-    });
+    /** @test */
+    public function it_can_get_all_attributes()
+    {
+        $helper = $this->resolveHelper(new class () {
+            #[MapInputName('other')]
+            #[WithTransformer(DateTimeInterfaceTransformer::class)]
+            #[WithCast(DateTimeInterfaceCast::class)]
+            #[DataCollectionOf(SimpleData::class)]
+            public DataCollection $property;
+        });
 
-    expect($helper->outputMappedName)->toEqual('other');
-});
+        $this->assertCount(4, $helper->attributes);
+    }
 
-it('can get all attributes', function () {
-    $helper = resolveHelper(new class () {
-        #[MapInputName('other')]
-        #[WithTransformer(DateTimeInterfaceTransformer::class)]
-        #[WithCast(DateTimeInterfaceCast::class)]
-        #[DataCollectionOf(SimpleData::class)]
-        public DataCollection $property;
-    });
-
-    expect($helper->attributes)->toHaveCount(4);
-});
-
-it('can get the default value', function () {
-    $helper = resolveHelper(new class () {
-        public string $property;
-    });
-
-    expect($helper->hasDefaultValue)->toBeFalse();
-
-    $helper = resolveHelper(new class () {
-        public string $property = 'hello';
-    });
-
-    expect($helper)
-        ->hasDefaultValue->toBeTrue()
-        ->defaultValue->toEqual('hello');
-});
-
-it('can check if the property is promoted', function () {
-    $helper = resolveHelper(new class ('') {
-        public function __construct(
-            public string $property,
-        ) {
-        }
-    });
-
-    expect($helper->isPromoted)->toBeTrue();
-
-    $helper = resolveHelper(new class () {
-        public string $property;
-    });
-
-    expect($helper->isPromoted)->toBeFalse();
-});
-
-it('can check if a property should be validated', function () {
-    expect(
-        resolveHelper(new class () {
+    /** @test */
+    public function it_can_get_the_default_value()
+    {
+        $helper = $this->resolveHelper(new class () {
             public string $property;
-        })->validate
-    )->toBeTrue();
+        });
 
-    expect(
-        resolveHelper(new class () {
+        $this->assertFalse($helper->hasDefaultValue);
+
+        $helper = $this->resolveHelper(new class () {
+            public string $property = 'hello';
+        });
+
+        $this->assertTrue($helper->hasDefaultValue);
+        $this->assertEquals('hello', $helper->defaultValue);
+    }
+
+    /** @test */
+    public function it_can_check_if_the_property_is_promoted()
+    {
+        $helper = $this->resolveHelper(new class ('') {
+            public function __construct(
+                public string $property,
+            ) {
+            }
+        });
+
+        $this->assertTrue($helper->isPromoted);
+
+        $helper = $this->resolveHelper(new class () {
+            public string $property;
+        });
+
+        $this->assertFalse($helper->isPromoted);
+    }
+
+    /** @test */
+    public function it_can_check_if_a_property_should_be_validated()
+    {
+        $this->assertTrue($this->resolveHelper(new class () {
+            public string $property;
+        })->validate);
+
+        $this->assertFalse($this->resolveHelper(new class () {
             #[WithoutValidation]
             public string $property;
-        })->validate
-    )->toBeFalse();
-});
+        })->validate);
+    }
+
+    private function resolveHelper(object $class, bool $hasDefaultValue = false, mixed $defaultValue = null): DataProperty
+    {
+        $reflectionProperty = new ReflectionProperty($class, 'property');
+
+        return DataProperty::create($reflectionProperty, $hasDefaultValue, $defaultValue);
+    }
+}
