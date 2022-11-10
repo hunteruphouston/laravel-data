@@ -1,58 +1,80 @@
 <?php
 
+namespace Spatie\LaravelData\Tests\Casts;
+
+use Exception;
+use ReflectionProperty;
 use Spatie\LaravelData\Casts\EnumCast;
 use Spatie\LaravelData\Casts\Uncastable;
 use Spatie\LaravelData\Support\DataProperty;
 use Spatie\LaravelData\Tests\Fakes\DummyBackedEnum;
 use Spatie\LaravelData\Tests\Fakes\DummyUnitEnum;
+use Spatie\LaravelData\Tests\TestCase;
 
-beforeEach(function () {
-    onlyPHP81();
+class EnumCastTest extends TestCase
+{
+    protected EnumCast $caster;
 
-    $this->caster = new EnumCast();
-});
+    public function setUp(): void
+    {
+        parent::setUp();
 
-it('can cast enum', function () {
-    $class = new class () {
-        public DummyBackedEnum $enum;
-    };
+        $this->onlyPHP81();
 
-    expect(
-        $this->caster->cast(
-            DataProperty::create(new ReflectionProperty($class, 'enum')),
-            'foo',
-            []
-        )
-    )->toEqual(DummyBackedEnum::FOO);
-});
+        $this->caster = new EnumCast();
+    }
 
-it('fails when it cannot cast an enum from value', function () {
-    $class = new class () {
-        public DummyBackedEnum $enum;
-    };
+    /** @test */
+    public function it_can_cast_enum()
+    {
+        $class = new class () {
+            public DummyBackedEnum $enum;
+        };
 
-    expect(
-        $this->caster->cast(DataProperty::create(new ReflectionProperty($class, 'enum')), 'bar', [])
-    )->toEqual(DummyBackedEnum::FOO);
-})->throws(Exception::class);
+        $this->assertEquals(
+            DummyBackedEnum::FOO,
+            $this->caster->cast(DataProperty::create(new ReflectionProperty($class, 'enum')), 'foo', [])
+        );
+    }
 
-it('fails when casting an unit enum', function () {
-    $class = new class () {
-        public DummyUnitEnum $enum;
-    };
+    /** @test */
+    public function it_fails_when_it_cannot_cast_an_enum_from_value()
+    {
+        $class = new class () {
+            public DummyBackedEnum $enum;
+        };
 
-    expect(
-        $this->caster->cast(DataProperty::create(new ReflectionProperty($class, 'enum')), 'foo', [])
-    )->toEqual(Uncastable::create());
-});
+        $this->expectException(Exception::class);
 
-it('fails with other types', function () {
-    $class = new class () {
-        public int $int;
-    };
+        $this->assertEquals(
+            DummyBackedEnum::FOO,
+            $this->caster->cast(DataProperty::create(new ReflectionProperty($class, 'enum')), 'bar', [])
+        );
+    }
 
-    expect(
-        $this->caster->cast(DataProperty::create(new ReflectionProperty($class, 'int')), 'foo', [])
-    )
-        ->toEqual(Uncastable::create());
-});
+    /** @test */
+    public function it_fails_when_casting_a_unit_enum()
+    {
+        $class = new class () {
+            public DummyUnitEnum $enum;
+        };
+
+        $this->assertEquals(
+            Uncastable::create(),
+            $this->caster->cast(DataProperty::create(new ReflectionProperty($class, 'enum')), 'foo', [])
+        );
+    }
+
+    /** @test */
+    public function it_fails_with_other_types()
+    {
+        $class = new class () {
+            public int $int;
+        };
+
+        $this->assertEquals(
+            Uncastable::create(),
+            $this->caster->cast(DataProperty::create(new ReflectionProperty($class, 'int')), 'foo', [])
+        );
+    }
+}
