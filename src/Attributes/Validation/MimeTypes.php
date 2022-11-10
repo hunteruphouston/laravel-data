@@ -17,7 +17,7 @@ class MimeTypes extends StringValidationAttribute
 
     public static function keyword(): string
     {
-        return 'mimetypes';
+        return 'mimestypes';
     }
 
     public function parameters(): array
