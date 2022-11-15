@@ -1,11 +1,20 @@
 <?php
 
-use Illuminate\Validation\Rules\Password as ValidationPassword;
-use Spatie\LaravelData\Attributes\Validation\Password;
+namespace Spatie\LaravelData\Tests\Attributes\Validation;
 
-test(
-    'password rule returns preconfigured password validators',
-    function (callable|null $setDefaults, array $expectedConfig) {
+use Generator;
+use Illuminate\Validation\Rules\Password as ValidationPassword;
+use ReflectionClass;
+use Spatie\LaravelData\Attributes\Validation\Password;
+use Spatie\LaravelData\Tests\TestCase;
+
+class PasswordTest extends TestCase
+{
+    /**
+     * @dataProvider preconfiguredPasswordValidationsProvider
+     */
+    public function testPasswordRuleReturnsPreconfiguredPasswordValidations(callable $setDefaults, array $expectedConfig): void
+    {
         ValidationPassword::$defaultCallback = null;
         $setDefaults();
 
@@ -17,30 +26,33 @@ test(
             $prop->setAccessible(true);
             $actual = $prop->getValue($rule);
 
-            expect($actual)->toBe($expected);
+            $this->assertSame($expected, $actual);
         }
     }
-)->with(function () {
-    yield 'min length set to 42' => [
-        'setDefaults' => fn () => fn () => ValidationPassword::defaults(fn () => ValidationPassword::min(42)),
-        'expectedConfig' => [
-            'min' => 42,
-        ],
-    ];
 
-    yield 'unconfigured' => [
-        'setDefaults' => fn () => fn () => null,
-        'expectedConfig' => [
-            'min' => 8,
-        ],
-    ];
+    public function preconfiguredPasswordValidationsProvider(): Generator
+    {
+        yield 'min length set to 42' => [
+            'setDefaults' => fn () => ValidationPassword::defaults(fn () => ValidationPassword::min(42)),
+            'expectedConfig' => [
+                'min' => 42,
+            ],
+        ];
 
-    yield 'uncompromised' => [
-        'setDefaults' => fn () => fn () => ValidationPassword::defaults(fn () => ValidationPassword::min(69)->uncompromised(7)),
-        'expectedConfig' => [
-            'min' => 69,
-            'uncompromised' => true,
-            'compromisedThreshold' => 7,
-        ],
-    ];
-});
+        yield 'unconfigured' => [
+            'setDefaults' => fn () => null,
+            'expectedConfig' => [
+                'min' => 8,
+            ],
+        ];
+
+        yield 'uncompromised' => [
+            'setDefaults' => fn () => ValidationPassword::defaults(fn () => ValidationPassword::min(69)->uncompromised(7)),
+            'expectedConfig' => [
+                'min' => 69,
+                'uncompromised' => true,
+                'compromisedThreshold' => 7,
+            ],
+        ];
+    }
+}

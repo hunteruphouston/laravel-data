@@ -1,13 +1,11 @@
 <?php
 
+namespace Spatie\LaravelData\Tests\Resolvers;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Exists as LaravelExists;
 use Illuminate\Validation\ValidationException;
-
-use function Pest\Laravel\mock;
-
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\Validation\Exists;
 use Spatie\LaravelData\Attributes\WithoutValidation;
@@ -16,80 +14,89 @@ use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Resolvers\DataClassValidationRulesResolver;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
 use Spatie\LaravelData\Tests\Fakes\SimpleDataWithOverwrittenRules;
+use Spatie\LaravelData\Tests\TestCase;
 
-beforeEach(function () {
-    $this->resolver = app(DataClassValidationRulesResolver::class);
-});
+class DataClassValidationRulesResolverTest extends TestCase
+{
+    private DataClassValidationRulesResolver $resolver;
 
-it('will resolve rules for a data object', function () {
-    $data = new class () extends Data {
-        public string $name;
+    public function setUp(): void
+    {
+        parent::setUp();
 
-        public ?int $age;
-    };
+        $this->resolver = app(DataClassValidationRulesResolver::class);
+    }
 
-    expect($this->resolver->execute($data::class)->all())
-        ->toEqual([
+    /** @test */
+    public function it_will_resolve_rules_for_a_data_object()
+    {
+        $data = new class () extends Data {
+            public string $name;
+
+            public ?int $age;
+        };
+
+        $this->assertEquals([
             'name' => ['string', 'required'],
             'age' => ['numeric', 'nullable'],
-        ]);
-});
+        ], $this->resolver->execute($data::class)->all());
+    }
 
-it('will make properties nullable if required', function () {
-    $data = new class () extends Data {
-        public string $name;
+    /** @test */
+    public function it_will_make_properties_nullable_if_required()
+    {
+        $data = new class () extends Data {
+            public string $name;
 
-        public ?int $age;
-    };
+            public ?int $age;
+        };
 
-    expect(
-        $this->resolver->execute($data::class, nullable: true)->all()
-    )->toEqual([
-        'name' => ['nullable', 'string'],
-        'age' => ['nullable', 'numeric'],
-    ]);
-});
+        $this->assertEquals([
+            'name' => ['nullable', 'string'],
+            'age' => ['nullable', 'numeric'],
+        ], $this->resolver->execute($data::class, nullable: true)->all());
+    }
 
-it('will merge overwritten rules on the data object', function () {
-    $data = new class () extends Data {
-        public string $name;
+    /** @test */
+    public function it_will_merge_overwritten_rules_on_the_data_object()
+    {
+        $data = new class () extends Data {
+            public string $name;
 
-        public static function rules(): array
-        {
-            return [
-                'name' => ['string', 'required', 'min:10', 'max:100'],
-            ];
-        }
-    };
+            public static function rules(): array
+            {
+                return [
+                    'name' => ['string', 'required', 'min:10', 'max:100'],
+                ];
+            }
+        };
 
-    expect(
-        $this->resolver->execute($data::class)->all()
-    )->toEqualCanonicalizing([
-        'name' => ['string', 'required', 'min:10', 'max:100'],
-    ]);
-});
+        $this->assertEqualsCanonicalizing([
+            'name' => ['string', 'required', 'min:10', 'max:100'],
+        ], $this->resolver->execute($data::class)->all());
+    }
 
-it('will merge overwritten rules on nested data objects', function () {
-    $data = new class () extends Data {
-        public SimpleDataWithOverwrittenRules $nested;
+    /** @test */
+    public function it_will_merge_overwritten_rules_on_nested_data_objects()
+    {
+        $data = new class () extends Data {
+            public SimpleDataWithOverwrittenRules $nested;
 
-        /** @var DataCollection<\Spatie\LaravelData\Tests\Fakes\SimpleDataWithOverwrittenRules> */
-        public DataCollection $collection;
-    };
+            /** @var DataCollection<\Spatie\LaravelData\Tests\Fakes\SimpleDataWithOverwrittenRules> */
+            public DataCollection $collection;
+        };
 
-    expect(
-        $this->resolver->execute($data::class)->all()
-    )->toEqualCanonicalizing([
-        'nested' => ['array', 'required'],
-        'nested.string' => ['string', 'required', 'min:10', 'max:100'],
-        'collection' => ['array', 'present'],
-        'collection.*.string' => ['string', 'required', 'min:10', 'max:100'],
-    ]);
-});
+        $this->assertEqualsCanonicalizing([
+            'nested' => ['array', 'required'],
+            'nested.string' => ['string', 'required', 'min:10', 'max:100'],
+            'collection' => ['array', 'present'],
+            'collection.*.string' => ['string', 'required', 'min:10', 'max:100'],
+        ], $this->resolver->execute($data::class)->all());
+    }
 
-it(
-    'can overwrite fules for the base collection object which will not affect the collected data object rules',
-    function () {
+    /** @test */
+    public function it_can_overwrite_rules_for_the_base_collection_object_which_will_not_affect_the_collected_data_object_rules()
+    {
         $dataClass = new class () extends Data {
             #[DataCollectionOf(SimpleData::class)]
             public DataCollection $collection;
@@ -110,97 +117,95 @@ it(
                 ],
             ]);
         } catch (ValidationException $exception) {
-            expect($exception->errors())->toHaveKey(('collection.1.string'));
+            $this->assertArrayHasKey('collection.1.string', $exception->errors());
 
             return;
         }
 
         $this->fail('We should not end up here');
     }
-);
 
-it('can skip certain properties from being validated', function () {
-    $data = new class () extends Data {
-        #[WithoutValidation]
-        public string $skip_string;
+    /** @test */
+    public function it_can_skip_certain_properties_from_being_validated()
+    {
+        $data = new class () extends Data {
+            #[WithoutValidation]
+            public string $skip_string;
 
-        #[WithoutValidation]
-        public SimpleData $skip_data;
+            #[WithoutValidation]
+            public SimpleData $skip_data;
 
-        #[WithoutValidation, DataCollectionOf(SimpleData::class)]
-        public DataCollection $skip_data_collection;
+            #[WithoutValidation, DataCollectionOf(SimpleData::class)]
+            public DataCollection $skip_data_collection;
 
-        public ?int $age;
-    };
+            public ?int $age;
+        };
 
-    expect(
-        $this->resolver->execute($data::class)->all()
-    )->toMatchArray([
-        'age' => ['numeric', 'nullable'],
-    ]);
-});
+        $this->assertEquals([
+            'age' => ['numeric', 'nullable'],
+        ], $this->resolver->execute($data::class)->all());
+    }
 
-it('can resolve dependencies when calling rules', function () {
-    $requestMock = mock(Request::class);
-    $requestMock->expects('input')->andReturns('value');
-    $this->app->bind(Request::class, fn () => $requestMock);
+    /** @test */
+    public function it_can_resolve_dependencies_when_calling_rules()
+    {
+        $requestMock = $this->mock(Request::class);
+        $requestMock->expects('input')->andReturns('value');
+        $this->app->bind(Request::class, fn () => $requestMock);
 
-    $data = new class () extends Data {
-        public string $name;
+        $data = new class () extends Data {
+            public string $name;
 
-        public static function rules(Request $request): array
-        {
-            return [
-                'name' => $request->input('key') === 'value' ? ['required'] : ['bail'],
-            ];
-        }
-    };
+            public static function rules(Request $request): array
+            {
+                return [
+                    'name' => $request->input('key') === 'value' ? ['required'] : ['bail'],
+                ];
+            }
+        };
 
-    expect(
-        $this->resolver->execute($data::class)->all()
-    )->toMatchArray([
-        'name' => ['required'],
-    ]);
-});
+        $this->assertEquals([
+            'name' => ['required'],
+        ], $this->resolver->execute($data::class)->all());
+    }
 
-it('can resolve payload when calling rules', function () {
-    $data = new class () extends Data {
-        public string $name;
+    /** @test */
+    public function it_can_resolve_payload_when_calling_rules()
+    {
+        $data = new class () extends Data {
+            public string $name;
 
-        public static function rules(array $payload): array
-        {
-            return [
-                'name' => $payload['name'] === 'foo' ? ['required'] : ['sometimes'],
-            ];
-        }
-    };
+            public static function rules(array $payload): array
+            {
+                return [
+                    'name' => $payload['name'] === 'foo' ? ['required'] : ['sometimes'],
+                ];
+            }
+        };
 
-    expect(
-        $this->resolver->execute($data::class, ['name' => 'foo'])->all()
-    )->toMatchArray([
-        'name' => ['required'],
-    ]);
-});
+        $this->assertEquals([
+            'name' => ['required'],
+        ], $this->resolver->execute($data::class, ['name' => 'foo'])->all());
+    }
 
-it('will transform overwritten data rules into plain Laravel rules', function () {
-    $data = new class () extends Data {
-        public int $property;
+    /** @test */
+    public function it_will_transform_overwritten_data_rules_into_plain_laravel_rules()
+    {
+        $data = new class () extends Data {
+            public int $property;
 
-        public static function rules(): array
-        {
-            return [
-                'property' => [
-                    new Exists('table', where: fn (Builder $builder) => $builder->is_admin),
-                ],
-            ];
-        }
-    };
+            public static function rules(): array
+            {
+                return [
+                    'property' => [
+                        new Exists('table', where: fn (Builder $builder) => $builder->is_admin),
+                    ],
+                ];
+            }
+        };
 
-    expect(
-        $this->resolver->execute($data::class)->all()
-    )->toMatchArray([
-        'property' => [
-            (new LaravelExists('table'))->where(fn (Builder $builder) => $builder->is_admin),
-        ],
-    ]);
-});
+        $this->assertEquals([
+            'property' => [(new LaravelExists('table'))->where(fn (Builder $builder) => $builder->is_admin)],
+        ], $this->resolver->execute($data::class)->all());
+    }
+}

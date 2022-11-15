@@ -1,6 +1,9 @@
 <?php
 
+namespace Spatie\LaravelData\Tests\RuleInferrers;
+
 use Illuminate\Validation\Rules\Enum as BaseEnum;
+use ReflectionClass;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\Validation\ArrayType;
 use Spatie\LaravelData\Attributes\Validation\BooleanType;
@@ -13,73 +16,77 @@ use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Optional;
 use Spatie\LaravelData\RuleInferrers\RequiredRuleInferrer;
 use Spatie\LaravelData\Support\DataClass;
+use Spatie\LaravelData\Support\DataProperty;
 use Spatie\LaravelData\Support\Validation\RulesCollection;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
+use Spatie\LaravelData\Tests\TestCase;
 
-/**
- * @return \Spatie\LaravelData\Support\DataProperty;
- */
-function getProperty(object $class)
+class RequiredRuleInferrerTest extends TestCase
 {
-    $dataClass = DataClass::create(new ReflectionClass($class));
+    private RequiredRuleInferrer $inferrer;
 
-    return $dataClass->properties->first();
-}
+    public function setUp(): void
+    {
+        parent::setUp();
 
-beforeEach(function () {
-    $this->inferrer = new RequiredRuleInferrer();
-});
+        $this->inferrer = new RequiredRuleInferrer();
+    }
 
-it("won't add a required rule when a property is non-nullable", function () {
-    $dataProperty = getProperty(new class () extends Data {
-        public string $string;
-    });
+    /** @test */
+    public function it_wont_add_a_required_rule_when_a_property_is_non_nullable()
+    {
+        $dataProperty = $this->getProperty(new class () extends Data {
+            public string $string;
+        });
 
-    $rules = $this->inferrer->handle($dataProperty, new RulesCollection());
+        $rules = $this->inferrer->handle($dataProperty, new RulesCollection());
 
-    expect($rules->all())->toEqualCanonicalizing([new Required()]);
-});
+        $this->assertEqualsCanonicalizing([new Required()], $rules->all());
+    }
 
-it("won't add a required rule when a property is nullable", function () {
-    $dataProperty = getProperty(new class () extends Data {
-        public ?string $string;
-    });
+    /** @test */
+    public function it_wont_add_a_required_rule_when_a_property_is_nullable()
+    {
+        $dataProperty = $this->getProperty(new class () extends Data {
+            public ?string $string;
+        });
 
-    $rules = $this->inferrer->handle($dataProperty, new RulesCollection());
+        $rules = $this->inferrer->handle($dataProperty, new RulesCollection());
 
-    expect($rules->all())->toEqualCanonicalizing([]);
-});
+        $this->assertEqualsCanonicalizing([], $rules->all());
+    }
 
-it("won't add a required rule when a property already contains a required rule", function () {
-    $dataProperty = getProperty(new class () extends Data {
-        public string $string;
-    });
+    /** @test */
+    public function it_wont_add_a_required_rule_when_a_property_already_contains_a_required_rule()
+    {
+        $dataProperty = $this->getProperty(new class () extends Data {
+            public string $string;
+        });
 
-    $rules = $this->inferrer->handle(
-        $dataProperty,
-        RulesCollection::create()->add(new RequiredIf('bla'))
-    );
+        $rules = $this->inferrer->handle($dataProperty, RulesCollection::create()->add(new RequiredIf('bla')));
 
-    expect($rules->all())->toEqualCanonicalizing(['required_if:bla']);
-});
+        $this->assertEqualsCanonicalizing(['required_if:bla'], $rules->all());
+    }
 
-it("won't add a required rule when a property already contains a required object rule ", function () {
-    $dataProperty = getProperty(new class () extends Data {
-        public string $string;
-    });
+    /** @test */
+    public function it_wont_add_a_required_rule_when_a_property_already_contains_a_required_object_rule()
+    {
+        $dataProperty = $this->getProperty(new class () extends Data {
+            public string $string;
+        });
 
-    $rules = $this->inferrer->handle(
-        $dataProperty,
-        RulesCollection::create()->add(Required::create())
-    );
+        $rules = $this->inferrer->handle(
+            $dataProperty,
+            RulesCollection::create()->add(Required::create())
+        );
 
-    expect($rules->normalize())->toEqualCanonicalizing(['required']);
-});
+        $this->assertEqualsCanonicalizing(['required'], $rules->normalize());
+    }
 
-it(
-    "won't add a required rule when a property already contains a boolean rule",
-    function () {
-        $dataProperty = getProperty(new class () extends Data {
+    /** @test */
+    public function it_wont_add_a_required_rule_when_a_property_already_contains_a_boolean_rule()
+    {
+        $dataProperty = $this->getProperty(new class () extends Data {
             public string $string;
         });
 
@@ -88,14 +95,13 @@ it(
             RulesCollection::create()->add(BooleanType::create())
         );
 
-        expect($rules->normalize())->toEqualCanonicalizing([new BooleanType()]);
+        $this->assertEqualsCanonicalizing([new BooleanType()], $rules->normalize());
     }
-);
 
-it(
-    "won't add a required rule when a property already contains a nullable rule",
-    function () {
-        $dataProperty = getProperty(new class () extends Data {
+    /** @test */
+    public function it_wont_add_a_required_rule_when_a_property_already_contains_a_nullable_rule()
+    {
+        $dataProperty = $this->getProperty(new class () extends Data {
             public string $string;
         });
 
@@ -104,47 +110,55 @@ it(
             RulesCollection::create()->add(Nullable::create())
         );
 
-        expect($rules->normalize())->toEqualCanonicalizing([new Nullable()]);
+        $this->assertEqualsCanonicalizing([new Nullable()], $rules->normalize());
     }
-);
 
-it('has support for rules that cannot be converted to string', function () {
-    $dataProperty = getProperty(new class () extends Data {
-        public string $string;
-    });
+    /** @test */
+    public function it_has_support_for_rules_that_cannot_be_converted_to_string()
+    {
+        $dataProperty = $this->getProperty(new class () extends Data {
+            public string $string;
+        });
 
-    $rules = $this->inferrer->handle(
-        $dataProperty,
-        RulesCollection::create()->add(
-            new \Spatie\LaravelData\Attributes\Validation\Enum(new BaseEnum('SomeClass'))
-        )
-    );
+        $rules = $this->inferrer->handle(
+            $dataProperty,
+            RulesCollection::create()->add(new \Spatie\LaravelData\Attributes\Validation\Enum(new BaseEnum('SomeClass')))
+        );
 
-    expect($rules->normalize())->toEqualCanonicalizing([
-        'required', new BaseEnum('SomeClass'),
-    ]);
-});
+        $this->assertEqualsCanonicalizing(['required', new BaseEnum('SomeClass')], $rules->normalize());
+    }
 
-it("won't add required to a data collection since it is already present", function () {
-    $dataProperty = getProperty(new class () extends Data {
-        #[DataCollectionOf(SimpleData::class)]
-        public DataCollection $collection;
-    });
+    /** @test */
+    public function it_wont_add_required_to_a_data_collection_since_it_is_already_present()
+    {
+        $dataProperty = $this->getProperty(new class () extends Data {
+            #[DataCollectionOf(SimpleData::class)]
+            public DataCollection $collection;
+        });
 
-    $rules = $this->inferrer->handle(
-        $dataProperty,
-        RulesCollection::create()->add(new Present(), new ArrayType())
-    );
+        $rules = $this->inferrer->handle(
+            $dataProperty,
+            RulesCollection::create()->add(new Present(), new ArrayType())
+        );
 
-    expect($rules->normalize())->toEqualCanonicalizing(['present', 'array']);
-});
+        $this->assertEqualsCanonicalizing(['present', 'array'], $rules->normalize());
+    }
 
-it("won't add required rules to undefinable properties", function () {
-    $dataProperty = getProperty(new class () extends Data {
-        public string|Optional $string;
-    });
+    public function it_wont_add_required_rules_to_undefinable_properties()
+    {
+        $dataProperty = $this->getProperty(new class () extends Data {
+            public string|Optional $string;
+        });
 
-    $rules = $this->inferrer->handle($dataProperty, []);
+        $rules = $this->inferrer->handle($dataProperty, []);
 
-    expect($rules)->toEqualCanonicalizing([]);
-})->throws(TypeError::class);
+        $this->assertEqualsCanonicalizing([], $rules);
+    }
+
+    private function getProperty(object $class): DataProperty
+    {
+        $dataClass = DataClass::create(new ReflectionClass($class));
+
+        return $dataClass->properties->first();
+    }
+}
