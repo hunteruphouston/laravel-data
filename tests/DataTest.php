@@ -7,13 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\LazyProp;
 
-use Spatie\LaravelData\Attributes\MapInputName;
-use Spatie\LaravelData\Mappers\CamelCaseMapper;
-use Spatie\LaravelData\Mappers\StudlyCaseMapper;
+use Spatie\LaravelData\Concerns\WireableData;
 use function PHPUnit\Framework\assertFalse;
 
 use Spatie\LaravelData\Attributes\DataCollectionOf;
@@ -2262,4 +2259,20 @@ it('can restructure payload', function () {
         'name' => 'Freek',
         'address' => '123 Sesame St,New York,NJ,10010',
     ]);
+});
+
+
+it('works with livewire', function () {
+    $class = new class ('') extends Data {
+        use WireableData;
+
+        public function __construct(
+            public string $name,
+        ) {
+        }
+    };
+
+    $data = $class::fromLivewire(['name' => 'Freek']);
+
+    expect($data)->toEqual(new $class('Freek'));
 });
