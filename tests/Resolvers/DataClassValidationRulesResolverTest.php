@@ -83,12 +83,12 @@ it('will merge overwritten rules on nested data objects', function () {
         'nested' => ['array', 'required'],
         'nested.string' => ['string', 'required', 'min:10', 'max:100'],
         'collection' => ['array', 'present'],
-        'collection.0.string' => ['string', 'required', 'min:10', 'max:100'],
+        'collection.*.string' => ['string', 'required', 'min:10', 'max:100'],
     ]);
 });
 
 it(
-    'can overwrite rules for the base collection object which will not affect the collected data object rules',
+    'can overwrite fules for the base collection object which will not affect the collected data object rules',
     function () {
         $dataClass = new class () extends Data {
             #[DataCollectionOf(SimpleData::class)]

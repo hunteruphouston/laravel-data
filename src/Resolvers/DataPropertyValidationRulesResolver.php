@@ -38,6 +38,12 @@ class DataPropertyValidationRulesResolver
         array $payload,
         bool $nullable
     ): Collection {
+        $prefix = match (true) {
+            $property->type->isDataObject => "{$propertyName}.",
+            $property->type->isDataCollectable => "{$propertyName}.*.",
+            default => throw new TypeError()
+        };
+
         $isNullable = $nullable || $property->type->isNullable;
         $isOptional = $property->type->isOptional;
 
@@ -63,33 +69,6 @@ class DataPropertyValidationRulesResolver
 
         foreach ($this->dataConfig->getRuleInferrers() as $inferrer) {
             $inferrer->handle($property, $toplevelRules);
-        }
-
-        $relativeRuleGeneration = $this->dataConfig->usesRelativeRuleGeneration();
-        if ($relativeRuleGeneration) {
-            $payload = $payload[$propertyName] ?? [];
-        }
-
-        $prefix = match (true) {
-            $property->type->isDataObject || $relativeRuleGeneration => "{$propertyName}.",
-            $property->type->isDataCollectable => "{$propertyName}.*.",
-            default => throw new TypeError(),
-        };
-
-        if ($relativeRuleGeneration && $property->type->isDataCollectable) {
-            return collect($payload)
-                ->flatMap(function ($item, $key) use ($prefix, $nullable, $property) {
-                    return $this->dataValidationRulesResolver
-                        ->execute(
-                            $property->type->dataClass,
-                            $item,
-                            $this->isNestedDataNullable($nullable, $property)
-                        )
-                        ->mapWithKeys(fn (array $rules, string $name) => [
-                            "{$prefix}{$key}.{$name}" => $rules,
-                        ]);
-                })
-                ->prepend($toplevelRules->normalize(), $propertyName);
         }
 
         return $this->dataValidationRulesResolver
