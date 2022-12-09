@@ -13,7 +13,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 use Spatie\LaravelData\Optional;
-use Spatie\LaravelData\Support\Validation\NestedRulesWithAdditional;
 use Spatie\LaravelData\Tests\Fakes\DummyBackedEnum;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
 use Spatie\LaravelData\Tests\Fakes\SimpleDataWithExplicitValidationRuleAttributeData;
@@ -349,8 +348,7 @@ it('can validate nested optional data', function () {
 
 it('can add additional rules to nested data', function () {
     eval(<<<'PHP'
-            use Spatie\LaravelData\Attributes\Validation\In;
-            use Spatie\LaravelData\Data;
+            use Spatie\LaravelData\Attributes\Validation\In;use Spatie\LaravelData\Data;
             class NestedClassD extends Data {
                 public string $name;
             }
@@ -383,26 +381,27 @@ it('will use name mapping with nested objects', function () {
 });
 
 it('can use nested payloads in nested data', function () {
-    eval(<<<'PHP'
-            use Spatie\LaravelData\Attributes\Validation\In;
-            use Spatie\LaravelData\Data;
+    // Also implement for collections -> complicated we would have to create rules for each individual payload
 
-            class NestedClassF extends Data implements \Spatie\LaravelData\Contracts\RelativeRuleData {
+    eval(<<<'PHP'
+            use Spatie\LaravelData\Attributes\Validation\In;use Spatie\LaravelData\Data;
+            class NestedClassF extends Data {
                 public bool $strict;
 
-                public string $name;
+                public string $string;
 
-                public static function rules(array $payload, ?string $path): array {
-                    if($payload['strict'] ?? false) {
+                public static function rules(array $payload) : array{
+                    // Maybe introduce parameter as $nestedPayload?
+
+                    if($payload['strict']){
                         return ['name' => ['in:strict']];
                     }
-                    return [];
                 }
             }
         PHP);
 
     $dataClass = new class () extends Data {
-        public \NestedClassF $some_nested;
+        public \NestedClassF $nested;
     };
 
     DataValidationAsserter::for($dataClass)
@@ -410,36 +409,30 @@ it('can use nested payloads in nested data', function () {
             rules: [
                 'some_nested' => ['required', 'array'],
                 'some_nested.strict' => ['boolean'],
-                'some_nested.name' => ['in:strict'],
+                'some_nested.string' => ['in:strict'],
             ],
             payload: [
-                'some_nested' => [
-                    'strict' => true,
-                ],
+                'some_nested.strict' => true,
             ]
         )
         ->assertRules(
             rules: [
                 'some_nested' => ['required', 'array'],
                 'some_nested.strict' => ['boolean'],
-                'some_nested.name' => ['required', 'string'],
+                'some_nested.string' => ['required', 'string'],
             ],
             payload: [
-                'some_nested' => [
-                    'strict' => false,
-                ],
+                'some_nested.strict' => false,
             ]
         );
-});
+})->skip('Implementation required');
 
 test('rules in nested data are rewritten according to their fields', function () {
     // Should we do the same with the `rules` method?
     // Also implement for collections
     eval(<<<'PHP'
             use Spatie\LaravelData\Attributes\Validation\In;
-            use Spatie\LaravelData\Attributes\Validation\RequiredIf;
-            use Spatie\LaravelData\Attributes\Validation\RequiredWith;
-            use Spatie\LaravelData\Data;
+            use Spatie\LaravelData\Attributes\Validation\RequiredIf;use Spatie\LaravelData\Attributes\Validation\RequiredWith;use Spatie\LaravelData\Data;
             class NestedClassG extends Data {
                 public bool $alsoAString;
 
@@ -612,279 +605,4 @@ it('can nest data in collections', function () {
             'collection.*.nested.string' => ['required', 'string'],
         ])
         ->assertOk(['collection' => [['nested' => ['string' => 'Hello World']]]]);
-});
-
-it('can nest data in collections using relative rule generation', function () {
-    eval(<<<'PHP'
-        use Spatie\LaravelData\Attributes\Validation\Required;
-        use Spatie\LaravelData\Contracts\RelativeRuleData;
-        use Spatie\LaravelData\Data;
-
-        class NestedClassH extends Data implements RelativeRuleData {
-            public string $string;
-            #[Required]
-            public bool $isEmail;
-
-            public static function rules(array $payload, ?string $path): array
-            {
-                if ($payload['isEmail'] ?? false) {
-                    return [
-                        'string' => ['required', 'string', 'email'],
-                    ];
-                }
-                return [];
-            }
-        }
-    PHP);
-
-    $dataClass = new class () extends Data {
-        #[DataCollectionOf(\NestedClassH::class)]
-        public DataCollection $collection;
-    };
-
-    DataValidationAsserter::for($dataClass)
-        ->assertOk([
-            'collection' => [
-                ['string' => 'Hello World', 'isEmail' => false],
-                ['string' => 'hello@world.test', 'isEmail' => true],
-            ]
-        ])
-        ->assertErrors([
-            'collection' => [
-                ['string' => 'Invalid Email', 'isEmail' => true],
-                ['string' => 'Hello World', 'isEmail' => false],
-                ['string' => 'Invalid Email', 'isEmail' => true],
-            ]
-        ], [
-            'collection.0.string' => ['The collection.0.string must be a valid email address.'],
-            'collection.2.string' => ['The collection.2.string must be a valid email address.'],
-        ]);
-});
-
-it('can nest data in classes inside collections using relative rule generation', function () {
-    eval(<<<'PHP'
-        use Spatie\LaravelData\Attributes\Validation\Required;
-        use Spatie\LaravelData\Data;
-        use Spatie\LaravelData\Contracts\RelativeRuleData;
-        class NestedClassJ extends Data implements RelativeRuleData {
-            public string $string;
-            #[Required]
-            public bool $isEmail;
-
-            public static function rules(array $payload, ?string $path): array
-            {
-                return $payload['isEmail'] ?? false
-                    ? ['string' => ['required', 'string', 'email']]
-                    : [];
-            }
-        }
-
-        class CollectionClassK extends Data {
-            public \NestedClassJ $nested;
-        }
-    PHP);
-
-    $dataClass = new class () extends Data {
-        #[DataCollectionOf(\CollectionClassK::class)]
-        public DataCollection $collection;
-    };
-
-    DataValidationAsserter::for($dataClass)
-        ->assertRules([
-            'collection' => ['present', 'array'],
-            'collection.*.nested.string' => ['required', 'string'],
-            'collection.*.nested.isEmail' => ['required', 'boolean'],
-            'collection.0.nested' => [],
-            'collection.1.nested.string' => ['required', 'string', 'email'],
-        ], [
-            'collection' => [
-                ['nested' => ['string' => 'Hello World', 'isEmail' => false]],
-                ['nested' => ['string' => 'hello@world.test', 'isEmail' => true]],
-            ],
-        ])
-        ->assertOk([
-            'collection' => [
-                ['nested' => ['string' => 'Hello World', 'isEmail' => false]],
-                ['nested' => ['string' => 'hello@world.test', 'isEmail' => true]],
-            ]
-        ])
-        ->assertErrors([
-            'collection' => [
-                ['nested' => ['string' => 'Invalid Email', 'isEmail' => true]],
-                ['nested' => ['string' => 'Hello World', 'isEmail' => false]],
-                ['nested' => ['string' => 'Invalid Email', 'isEmail' => true]],
-            ]
-        ], [
-            'collection.0.nested.string' => ['The collection.0.nested.string must be a valid email address.'],
-            'collection.2.nested.string' => ['The collection.2.nested.string must be a valid email address.'],
-        ]);
-});
-
-it('can nest data in deep collections using relative rule generation', function () {
-    eval(<<<'PHP'
-        use Spatie\LaravelData\Attributes\DataCollectionOf;
-        use Spatie\LaravelData\Attributes\Validation\Required;
-        use Spatie\LaravelData\Contracts\RelativeRuleData;
-        use Spatie\LaravelData\Data;
-        use Spatie\LaravelData\DataCollection;
-
-        class NestedClassL extends Data implements RelativeRuleData {
-            public string $deepString;
-            #[Required]
-            public bool $deepIsEmail;
-
-            public static function rules(array $payload, ?string $path): array
-            {
-                return $payload['deepIsEmail'] ?? false
-                    ? ['deepString' => ['required', 'string', 'email']]
-                    : [];
-            }
-        }
-
-        class NestedClassM extends Data implements RelativeRuleData {
-            public string $string;
-            #[Required]
-            public bool $isEmail;
-
-            #[DataCollectionOf(\NestedClassL::class), Required]
-            public DataCollection $items;
-
-            public static function rules(array $payload, ?string $path): array
-            {
-                return $payload['isEmail'] ?? false
-                    ? ['string' => ['required', 'string', 'email']]
-                    : [];
-            }
-        }
-    PHP);
-
-    $dataClass = new class () extends Data {
-        #[DataCollectionOf(\NestedClassM::class)]
-        public DataCollection $collection;
-    };
-
-    DataValidationAsserter::for($dataClass)
-        ->assertRules([
-            'collection' => [
-                'array',
-                'present',
-            ],
-            'collection.*.isEmail' => [
-                'boolean',
-                'required',
-            ],
-            'collection.*.items' => [
-                'array',
-                'present',
-                'required',
-            ],
-            'collection.*.items.*.deepIsEmail' => [
-                'boolean',
-                'required',
-            ],
-            'collection.*.items.*.deepString' => [
-                'required',
-                'string',
-            ],
-            'collection.*.string' => [
-                'required',
-                'string',
-            ],
-            'collection.0' => [],
-            'collection.0.items.0' => [],
-            'collection.0.items.1.deepString' => [
-                'email',
-                'required',
-                'string',
-            ],
-        ], [
-            'collection' => [
-                [
-                    'string' => 'Hello World',
-                    'isEmail' => false,
-                    'items' => [
-                        ['deepString' => 'Hello World', 'deepIsEmail' => false],
-                        ['deepString' => 'hello@world.test', 'deepIsEmail' => true],
-                    ],
-                ],
-            ],
-        ])
-        ->assertOk([
-            'collection' => [
-                [
-                    'string' => 'Hello World',
-                    'isEmail' => false,
-                    'items' => [
-                        ['deepString' => 'Hello World', 'deepIsEmail' => false],
-                        ['deepString' => 'hello@world.test', 'deepIsEmail' => true],
-                    ],
-                ],
-            ],
-        ])
-        ->assertErrors([
-            'collection' => [
-                [
-                    'string' => 'Hello World',
-                    'isEmail' => false,
-                    'items' => [
-                        ['deepString' => 'Invalid Email', 'deepIsEmail' => true],
-                        ['deepString' => 'Hello World', 'deepIsEmail' => false],
-                        ['deepString' => 'hello@world.test', 'deepIsEmail' => true],
-                    ],
-                ],
-                [
-                    'string' => 'Invalid Email',
-                    'isEmail' => true,
-                    'items' => [
-                        ['deepString' => 'Invalid Email', 'deepIsEmail' => true],
-                        ['deepString' => 'Hello World', 'deepIsEmail' => false],
-                        ['deepString' => 'hello@world.test', 'deepIsEmail' => true],
-                    ],
-                ],
-            ]
-        ], [
-            'collection.1.string' => ['The collection.1.string must be a valid email address.'],
-            'collection.0.items.0.deepString' => ['The collection.0.items.0.deepString must be a valid email address.'],
-            'collection.1.items.0.deepString' => ['The collection.1.items.0.deepString must be a valid email address.'],
-        ]);
-});
-
-it('can nest data using relative rule generation', function () {
-    eval(<<<'PHP'
-        use Spatie\LaravelData\Data;
-        class NestedClassI extends Data implements \Spatie\LaravelData\Contracts\RelativeRuleData {
-            public string $string;
-            #[\Spatie\LaravelData\Attributes\Validation\Required]
-            public bool $isEmail;
-
-            public static function rules(array $payload, ?string $path): array
-            {
-                if ($payload['isEmail'] ?? false) {
-                    return [
-                        'string' => ['required', 'string', 'email'],
-                    ];
-                }
-                return [];
-            }
-        }
-    PHP);
-
-    $dataClass = new class () extends Data {
-        public \NestedClassI $nested;
-    };
-
-    $payload = [
-        'nested' => [
-            'string' => 'Hello World',
-            'isEmail' => true
-        ]
-    ];
-
-    DataValidationAsserter::for($dataClass)
-        ->assertRules([
-            'nested' => ['required', 'array'],
-            'nested.string' => ['required', 'string', 'email'],
-            'nested.isEmail' => ['required', 'boolean'],
-        ], $payload)
-        ->assertErrors($payload);
 });
