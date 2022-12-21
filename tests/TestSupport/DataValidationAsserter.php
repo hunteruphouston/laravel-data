@@ -5,9 +5,7 @@ namespace Spatie\LaravelData\Tests\TestSupport;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\NestedRules;
 use Illuminate\Validation\ValidationException;
-
 use Illuminate\Validation\ValidationRuleParser;
-
 use function PHPUnit\Framework\assertTrue;
 
 use Spatie\LaravelData\Data;
@@ -69,13 +67,13 @@ class DataValidationAsserter
     ): self {
         $inferredRules = collect($this->dataClass::getValidationRules(payload: $payload))
             ->mapWithKeys(function (array|NestedRules $rules, string $key) use ($payload) {
-                // Get the rules generated from the nested rules
                 if ($rules instanceof NestedRules) {
                     $parser = new ValidationRuleParser($payload);
+
                     $result = $parser->explode([$key => $rules]);
 
                     return collect($result->rules)
-                        ->map(fn ($rules) => array_values(Arr::sort($rules)))
+                        ->map(fn($rules) => array_values(Arr::sort($rules)))
                         ->sortKeys()
                         ->all();
                 }
@@ -86,7 +84,7 @@ class DataValidationAsserter
             ->all();
 
         $rules = collect($rules)
-            ->map(fn (array $rules) => array_values(Arr::sort($rules)))
+            ->map(fn(array $rules) => array_values(Arr::sort($rules)))
             ->sortKeys()
             ->all();
 

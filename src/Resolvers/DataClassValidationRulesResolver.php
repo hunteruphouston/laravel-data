@@ -6,6 +6,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use RuntimeException;
 use Spatie\LaravelData\Exceptions\CannotBuildRelativeRules;
 use Spatie\LaravelData\Support\DataClass;
 use Spatie\LaravelData\Support\DataConfig;
@@ -33,8 +34,8 @@ class DataClassValidationRulesResolver
 
         return $class
             ->properties
-            ->reject(fn (DataProperty $property) => ! $property->validate)
-            ->mapWithKeys(fn (DataProperty $property) => $resolver->execute($property, $payload, $nullable, $payloadPath)->all())
+            ->reject(fn(DataProperty $property) => ! $property->validate)
+            ->mapWithKeys(fn(DataProperty $property) => $resolver->execute($property, $payload, $nullable, $payloadPath)->all())
             ->merge($this->resolveOverwrittenRules($class, $payload, $payloadPath));
     }
 
@@ -47,8 +48,8 @@ class DataClassValidationRulesResolver
             return [];
         }
 
-        if ($class->relativeRuleGeneration === false || $payloadPath === null) {
-            return $this->buildOverwrittenRules($class, $payload, $payloadPath, true);
+        if ($payloadPath === null) {
+            return $this->buildOverwrittenRules($class, $payload, null, $payloadPath, true);
         }
 
         if (CannotBuildRelativeRules::shouldThrow()) {
@@ -57,16 +58,16 @@ class DataClassValidationRulesResolver
 
         if (Str::contains($payloadPath, '*')) {
             return [
-                $payloadPath => Rule::forEach(
-                    fn (mixed $value, string $relativePath) => $value === null
+                $payloadPath => Rule::forEach(fn(mixed $value, string $relativePath) => $value === null
                     ? []
-                    : $this->buildOverwrittenRules($class, $value, $relativePath, false)
+                    : $this->buildOverwrittenRules($class, $payload, $value, $relativePath, false)
                 ),
             ];
         }
 
         return $this->buildOverwrittenRules(
             $class,
+            $payload,
             Arr::get($payload, $payloadPath) ?? [],
             $payloadPath,
             true,
@@ -76,25 +77,32 @@ class DataClassValidationRulesResolver
     private function buildOverwrittenRules(
         DataClass $class,
         mixed $payload,
+        mixed $relativePayload,
         ?string $payloadPath,
         bool $prefixWithPayloadPath,
     ): array {
-        $overwrittenRules = app()->call([$class->name, 'rules'], [
+        $parameters = [
             'payload' => $payload,
             'path' => $payloadPath,
-        ]);
+        ];
+
+        if ($relativePayload !== null) {
+            $parameters['relativePayload'] = $relativePayload;
+        }
+
+        $overwrittenRules = app()->call([$class->name, 'rules'], $parameters);
 
         return collect($overwrittenRules)
             ->map(
-                fn (mixed $rules) => collect(Arr::wrap($rules))
-                    ->map(fn (mixed $rule) => is_string($rule) ? explode('|', $rule) : $rule)
-                    ->map(fn (mixed $rule) => $rule instanceof ValidationRule ? $rule->getRules() : $rule)
+                fn(mixed $rules) => collect(Arr::wrap($rules))
+                    ->map(fn(mixed $rule) => is_string($rule) ? explode('|', $rule) : $rule)
+                    ->map(fn(mixed $rule) => $rule instanceof ValidationRule ? $rule->getRules() : $rule)
                     ->flatten()
                     ->all()
             )
             ->when(
                 $payloadPath && $prefixWithPayloadPath,
-                fn (Collection $collection) => $collection->keyBy(fn (mixed $rules, string $key) => "{$payloadPath}.{$key}")
+                fn(Collection $collection) => $collection->keyBy(fn(mixed $rules, string $key) => "{$payloadPath}.{$key}")
             )
             ->all();
     }
