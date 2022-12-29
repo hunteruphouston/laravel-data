@@ -12,8 +12,7 @@ use Spatie\LaravelData\Exceptions\CannotCastData;
 class DataCollectionEloquentCast implements CastsAttributes
 {
     public function __construct(
-        protected string $dataClass,
-        protected string $dataCollectionClass = DataCollection::class,
+        protected string $dataClass
     ) {
     }
 
@@ -30,7 +29,7 @@ class DataCollectionEloquentCast implements CastsAttributes
             $data
         );
 
-        return new ($this->dataCollectionClass)($this->dataClass, $data);
+        return new DataCollection($this->dataClass, $data);
     }
 
     public function set($model, string $key, $value, array $attributes): ?string
@@ -54,7 +53,7 @@ class DataCollectionEloquentCast implements CastsAttributes
             $value
         );
 
-        $dataCollection = new ($this->dataCollectionClass)($this->dataClass, $data);
+        $dataCollection = new DataCollection($this->dataClass, $data);
 
         return $dataCollection->toJson();
     }
