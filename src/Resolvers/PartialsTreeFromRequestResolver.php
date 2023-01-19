@@ -59,7 +59,7 @@ class PartialsTreeFromRequestResolver
         );
     }
 
-    protected function arrayFromRequest(Request $request, string $key): array
+    private function arrayFromRequest(Request $request, string $key): array
     {
         $value = $request->get($key);
 

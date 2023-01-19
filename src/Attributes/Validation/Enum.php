@@ -4,19 +4,15 @@ namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
 use Illuminate\Validation\Rules\Enum as EnumRule;
-use Spatie\LaravelData\Support\Validation\References\RouteParameterReference;
-use Spatie\LaravelData\Support\Validation\ValidationPath;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Enum extends ObjectValidationAttribute
+class Enum extends ValidationAttribute
 {
-    protected EnumRule $rule;
+    protected EnumRule $enum;
 
-    public function __construct(string|EnumRule|RouteParameterReference $enum)
+    public function __construct(string|EnumRule $enum)
     {
-        $this->rule = $enum instanceof EnumRule
-            ? $enum
-            : new EnumRule((string) $enum);
+        $this->enum = $enum instanceof EnumRule ? $enum : new EnumRule($enum);
     }
 
     public static function keyword(): string
@@ -24,9 +20,9 @@ class Enum extends ObjectValidationAttribute
         return 'enum';
     }
 
-    public function getRule(ValidationPath $path): object|string
+    public function getRules(): array
     {
-        return $this->rule;
+        return [$this->enum];
     }
 
     public static function create(string ...$parameters): static

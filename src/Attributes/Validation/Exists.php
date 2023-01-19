@@ -6,29 +6,21 @@ use Attribute;
 use Closure;
 use Exception;
 use Illuminate\Validation\Rules\Exists as BaseExists;
-use Spatie\LaravelData\Support\Validation\References\RouteParameterReference;
-use Spatie\LaravelData\Support\Validation\ValidationPath;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Exists extends ObjectValidationAttribute
+class Exists extends ValidationAttribute
 {
     protected BaseExists $rule;
 
     public function __construct(
-        null|string|RouteParameterReference $table = null,
-        null|string|RouteParameterReference $column = 'NULL',
-        null|string|RouteParameterReference $connection = null,
-        bool|RouteParameterReference $withoutTrashed = false,
-        string|RouteParameterReference $deletedAtColumn = 'deleted_at',
+        ?string $table = null,
+        ?string $column = 'NULL',
+        ?string $connection = null,
+        bool $withoutTrashed = false,
+        string $deletedAtColumn = 'deleted_at',
         ?Closure $where = null,
         ?BaseExists $rule = null,
     ) {
-        $table = $this->normalizePossibleRouteReferenceParameter($table);
-        $column = $this->normalizePossibleRouteReferenceParameter($column);
-        $connection = $this->normalizePossibleRouteReferenceParameter($connection);
-        $withoutTrashed = $this->normalizePossibleRouteReferenceParameter($withoutTrashed);
-        $deletedAtColumn = $this->normalizePossibleRouteReferenceParameter($deletedAtColumn);
-
         if ($rule === null && $table === null) {
             throw new Exception('Could not make exists rule since a table or rule is required');
         }
@@ -49,9 +41,9 @@ class Exists extends ObjectValidationAttribute
         $this->rule = $rule;
     }
 
-    public function getRule(ValidationPath $path): object|string
+    public function getRules(): array
     {
-        return $this->rule;
+        return [$this->rule];
     }
 
     public static function keyword(): string
