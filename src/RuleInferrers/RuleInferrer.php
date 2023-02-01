@@ -3,14 +3,9 @@
 namespace Spatie\LaravelData\RuleInferrers;
 
 use Spatie\LaravelData\Support\DataProperty;
-use Spatie\LaravelData\Support\Validation\PropertyRules;
-use Spatie\LaravelData\Support\Validation\ValidationContext;
+use Spatie\LaravelData\Support\Validation\RulesCollection;
 
 interface RuleInferrer
 {
-    public function handle(
-        DataProperty $property,
-        PropertyRules $rules,
-        ValidationContext $context,
-    ): PropertyRules;
+    public function handle(DataProperty $property, RulesCollection $rules): RulesCollection;
 }

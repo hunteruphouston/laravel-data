@@ -4,12 +4,11 @@ namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
 use DateTimeInterface;
-use Spatie\LaravelData\Support\Validation\References\RouteParameterReference;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
 class DateEquals extends StringValidationAttribute
 {
-    public function __construct(protected string | DateTimeInterface|RouteParameterReference $date)
+    public function __construct(protected string | DateTimeInterface $date)
     {
     }
 
@@ -20,7 +19,7 @@ class DateEquals extends StringValidationAttribute
 
     public function parameters(): array
     {
-        return [$this->date];
+        return [$this->normalizeValue($this->date)];
     }
 
     public static function create(string ...$parameters): static

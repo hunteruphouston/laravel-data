@@ -5,25 +5,19 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 use BackedEnum;
 use Illuminate\Support\Arr;
-use Spatie\LaravelData\Support\Validation\References\FieldReference;
-use Spatie\LaravelData\Support\Validation\References\RouteParameterReference;
 use Spatie\LaravelData\Support\Validation\RequiringRule;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
 class RequiredUnless extends StringValidationAttribute implements RequiringRule
 {
-    protected FieldReference $field;
-
     protected string|array $values;
 
     public function __construct(
-        string|FieldReference $field,
-        array|string|BackedEnum | RouteParameterReference ...$values
+        protected string $field,
+        array | string | BackedEnum ...$values
     ) {
-        $this->field = $this->parseFieldReference($field);
         $this->values = Arr::flatten($values);
     }
-
 
     public static function keyword(): string
     {
@@ -34,7 +28,7 @@ class RequiredUnless extends StringValidationAttribute implements RequiringRule
     {
         return [
             $this->field,
-            $this->values,
+            $this->normalizeValue($this->values),
         ];
     }
 }
