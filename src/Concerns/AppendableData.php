@@ -6,7 +6,7 @@ use Closure;
 
 trait AppendableData
 {
-    protected array $_additional = [];
+    protected array $additional = [];
 
     public function with(): array
     {
@@ -15,7 +15,7 @@ trait AppendableData
 
     public function additional(array $additional): static
     {
-        $this->_additional = array_merge($this->_additional, $additional);
+        $this->additional = array_merge($this->additional, $additional);
 
         return $this;
     }
@@ -24,7 +24,7 @@ trait AppendableData
     {
         $additional = $this->with();
 
-        foreach ($this->_additional as $name => $value) {
+        foreach ($this->additional as $name => $value) {
             $additional[$name] = $value instanceof Closure
                 ? ($value)($this)
                 : $value;

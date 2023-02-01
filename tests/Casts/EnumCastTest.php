@@ -3,8 +3,8 @@
 use Spatie\LaravelData\Casts\EnumCast;
 use Spatie\LaravelData\Casts\Uncastable;
 use Spatie\LaravelData\Support\DataProperty;
-use Spatie\LaravelData\Tests\Fakes\Enums\DummyBackedEnum;
-use Spatie\LaravelData\Tests\Fakes\Enums\DummyUnitEnum;
+use Spatie\LaravelData\Tests\Fakes\DummyBackedEnum;
+use Spatie\LaravelData\Tests\Fakes\DummyUnitEnum;
 
 beforeEach(function () {
     onlyPHP81();

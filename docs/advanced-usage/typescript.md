@@ -62,16 +62,14 @@ php artisan vendor:publish --tag=typescript-transformer-config
 ```
 
 Finally, add the `Spatie\LaravelData\Support\TypeScriptTransformer\DataTypeScriptTransformer` transformer to the
-transformers in the `typescript-transformer.php` config file. 
-
-If you're using the `DtoTransformer` provided by the package, then be sure to put the `DataTypeScriptTransformer` before the `DtoTransformer`.
+transformers in the `typescript-transformer.php` config file.
 
 ## Usage
 
 Annotate each data object that you want to transform to Typescript with a `/** @typescript */` annotation or
 a `#[TypeScript]` attribute.
 
-To [generate the typescript file](https://spatie.be/docs/typescript-transformer/v3/laravel/executing-the-transform-command)
+To [generate the typescript file](https://spatie.be/docs/typescript-transformer/v2/laravel/executing-the-transform-command)
 , run this command:
 
 ```php
@@ -80,8 +78,6 @@ php artisan typescript:transform
 
 If you want to transform all the data objects within your application to TypeScript, you can use
 the `DataTypeScriptCollector`, which should be added to the collectors in `typescript-transformer.php`.
-
-If you're using the `DefaultCollector` provided by the package, then be sure to put the `DataTypeScriptCollector` before the `DefaultCollector`.
 
 ### Optional types
 

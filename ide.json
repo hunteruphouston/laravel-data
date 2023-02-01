@@ -5,7 +5,7 @@
             "complete": "classFields",
             "options": {
                 "fieldsFilter": {
-                    "fetch": "all",
+                    "fetch": "own",
                     "modifier": ["public"]
                 }
             },

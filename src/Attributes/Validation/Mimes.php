@@ -4,14 +4,13 @@ namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
 use Illuminate\Support\Arr;
-use Spatie\LaravelData\Support\Validation\References\RouteParameterReference;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
 class Mimes extends StringValidationAttribute
 {
     protected array $mimes;
 
-    public function __construct(string|array|RouteParameterReference ...$mimes)
+    public function __construct(string | array ...$mimes)
     {
         $this->mimes = Arr::flatten($mimes);
     }
@@ -23,6 +22,6 @@ class Mimes extends StringValidationAttribute
 
     public function parameters(): array
     {
-        return [$this->mimes];
+        return [$this->normalizeValue($this->mimes)];
     }
 }

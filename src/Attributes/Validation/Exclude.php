@@ -4,18 +4,17 @@ namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
 use Illuminate\Validation\Rules\ExcludeIf;
-use Spatie\LaravelData\Support\Validation\ValidationPath;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class Exclude extends ObjectValidationAttribute
+class Exclude extends ValidationAttribute
 {
-    public function __construct(protected ExcludeIf $rule)
+    public function __construct(protected ?ExcludeIf $rule = null)
     {
     }
 
-    public function getRule(ValidationPath $path): object|string
+    public function getRules(): array
     {
-        return $this->rule;
+        return [$this->rule ?? static::keyword()];
     }
 
     public static function keyword(): string

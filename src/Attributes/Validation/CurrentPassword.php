@@ -3,13 +3,12 @@
 namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
-use Spatie\LaravelData\Support\Validation\References\RouteParameterReference;
-use Spatie\LaravelData\Tests\Fakes\Enums\DummyBackedEnum;
+use Spatie\LaravelData\Tests\Fakes\DummyBackedEnum;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
 class CurrentPassword extends StringValidationAttribute
 {
-    public function __construct(protected null|string|DummyBackedEnum|RouteParameterReference $guard = null)
+    public function __construct(protected null|string|DummyBackedEnum $guard = null)
     {
     }
 
@@ -20,6 +19,8 @@ class CurrentPassword extends StringValidationAttribute
 
     public function parameters(): array
     {
-        return [$this->guard];
+        return $this->guard === null
+            ? []
+            : [self::normalizeValue($this->guard)];
     }
 }

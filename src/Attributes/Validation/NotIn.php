@@ -5,15 +5,13 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rules\NotIn as BaseNotIn;
-use Spatie\LaravelData\Support\Validation\References\RouteParameterReference;
-use Spatie\LaravelData\Support\Validation\ValidationPath;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class NotIn extends ObjectValidationAttribute
+class NotIn extends ValidationAttribute
 {
     protected BaseNotIn $rule;
 
-    public function __construct(array|string|BaseNotIn|RouteParameterReference ...$values)
+    public function __construct(array|string|BaseNotIn ...$values)
     {
         if (count($values) === 1 && $values[0] instanceof BaseNotIn) {
             $this->rule = $values[0];
@@ -21,17 +19,12 @@ class NotIn extends ObjectValidationAttribute
             return;
         }
 
-        $values = array_map(
-            fn (string|RouteParameterReference $value) => $this->normalizePossibleRouteReferenceParameter($value),
-            Arr::flatten($values)
-        );
-
-        $this->rule = new BaseNotIn($values);
+        $this->rule = new BaseNotIn(Arr::flatten($values));
     }
 
-    public function getRule(ValidationPath $path): object|string
+    public function getRules(): array
     {
-        return $this->rule;
+        return [$this->rule];
     }
 
     public static function keyword(): string
