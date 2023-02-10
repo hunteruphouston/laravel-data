@@ -2074,3 +2074,24 @@ it('can validate data with circular dependencies', function () {
             ],
         ]);
 });
+
+it('can validate a property with custom rules as array containing regex rule with "|"', function () {
+    $dataClass = new class () extends Data {
+        public string $property;
+
+        public static function rules(): array
+        {
+            return [
+                'property' => ['string', 'required', 'regex:/test|ok/'],
+            ];
+        }
+    };
+
+    DataValidationAsserter::for($dataClass)
+        ->assertRules([
+            'property' => ['string', 'required', 'regex:/test|ok/'],
+        ])
+        ->assertOk([
+            'property' => 'ok',
+        ]);
+});
