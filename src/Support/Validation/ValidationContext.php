@@ -5,8 +5,8 @@ namespace Spatie\LaravelData\Support\Validation;
 class ValidationContext
 {
     public function __construct(
-        public mixed $payload,
-        public mixed $fullPayload,
+        public ?array $payload,
+        public array $fullPayload,
         public ValidationPath $path,
     ) {
     }

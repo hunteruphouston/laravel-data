@@ -207,9 +207,6 @@ class SongData extends Data
 }
 ```
 
-> Always use the array syntax for defining rules and not a single string which spits the rules by | characters.
-> This is needed when using regexes those | can be seen as part of the regex
-
 It is even possible to use the validationAttribute objects within the `rules` method:
 
 ```php
