@@ -17,14 +17,15 @@ use function Pest\Laravel\mock;
 use function PHPUnit\Framework\assertFalse;
 
 use Spatie\LaravelData\Attributes\DataCollectionOf;
-use Spatie\LaravelData\Attributes\MapInputName;
 
+use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Attributes\MapName;
 
 use Spatie\LaravelData\Attributes\Validation\ArrayType;
-use Spatie\LaravelData\Attributes\Validation\Bail;
 
+use Spatie\LaravelData\Attributes\Validation\Bail;
 use Spatie\LaravelData\Attributes\Validation\Exists;
+
 use Spatie\LaravelData\Attributes\Validation\In;
 use Spatie\LaravelData\Attributes\Validation\IntegerType;
 use Spatie\LaravelData\Attributes\Validation\Max;
@@ -37,8 +38,8 @@ use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Attributes\Validation\Unique;
 use Spatie\LaravelData\Attributes\WithoutValidation;
 use Spatie\LaravelData\Data;
-
 use Spatie\LaravelData\DataCollection;
+
 use Spatie\LaravelData\DataPipeline;
 use Spatie\LaravelData\DataPipes\AuthorizedDataPipe;
 use Spatie\LaravelData\DataPipes\CastPropertiesDataPipe;
@@ -61,6 +62,7 @@ use Spatie\LaravelData\Tests\Fakes\DummyDataWithContextOverwrittenValidationRule
 use Spatie\LaravelData\Tests\Fakes\Enums\DummyBackedEnum;
 use Spatie\LaravelData\Tests\Fakes\Models\DummyModel;
 use Spatie\LaravelData\Tests\Fakes\MultiData;
+use Spatie\LaravelData\Tests\Fakes\NestedData;
 use Spatie\LaravelData\Tests\Fakes\NestedNullableData;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
 use Spatie\LaravelData\Tests\Fakes\SimpleDataWithExplicitValidationRuleAttributeData;
@@ -1003,8 +1005,8 @@ it('can nest data in collections using relative rule generation', function () {
                 ['string' => 'Invalid Email', 'validate_as_email' => true],
             ],
         ], [
-            'collection.0.string' => ['The collection.0.string must be a valid email address.'],
-            'collection.2.string' => ['The collection.2.string must be a valid email address.'],
+            'collection.0.string' => [__('validation.email', ['attribute' => 'collection.0.string'])],
+            'collection.2.string' => [__('validation.email', ['attribute' => 'collection.2.string'])],
         ])
         ->assertRules(
             [
@@ -1062,8 +1064,8 @@ it('can nest data in classes inside collections using relative rule generation',
                 ['nested' => ['string' => 'Invalid Email', 'validate_as_email' => true]],
             ],
         ], [
-            'collection.0.nested.string' => ['The collection.0.nested.string must be a valid email address.'],
-            'collection.2.nested.string' => ['The collection.2.nested.string must be a valid email address.'],
+            'collection.0.nested.string' => [__('validation.email', ['attribute' => 'collection.0.nested.string'])],
+            'collection.2.nested.string' => [__('validation.email', ['attribute' => 'collection.2.nested.string'])],
         ]);
 })->skip(version_compare(Application::VERSION, '9.0', '<'), 'Laravel too old');
 
@@ -1162,9 +1164,9 @@ it('can nest data in deep collections using relative rule generation', function 
                 ],
             ],
         ], [
-            'collection.0.items.0.deep_string' => ['The collection.0.items.0.deep string must be a valid email address.'],
-            'collection.1.string' => ['The collection.1.string must be a valid email address.'],
-            'collection.1.items.0.deep_string' => ['The collection.1.items.0.deep string must be a valid email address.'],
+            'collection.0.items.0.deep_string' => [__('validation.email', ['attribute' => 'collection.0.items.0.deep string'])],
+            'collection.1.string' => [__('validation.email', ['attribute' => 'collection.1.string'])],
+            'collection.1.items.0.deep_string' => [__('validation.email', ['attribute' => 'collection.1.items.0.deep string'])],
         ]);
 })->skip(version_compare(Application::VERSION, '9.0', '<'), 'Laravel too old');
 
@@ -1939,7 +1941,7 @@ it('can validate a payload for a data object without creating one', function () 
         SimpleData::validate(['string' => 10]);
     } catch (ValidationException $exception) {
         expect($exception->errors())->toMatchArray([
-            'string' => ['The string must be a string.'],
+            'string' => [__('validation.string', ['attribute' => 'string'])],
         ]);
 
         return;
@@ -1957,7 +1959,7 @@ it('can validate a payload for a data object and create one', function () {
         SimpleData::validateAndCreate(['string' => 10]);
     } catch (ValidationException $exception) {
         expect($exception->errors())->toMatchArray([
-            'string' => ['The string must be a string.'],
+            'string' => [__('validation.string', ['attribute' => 'string'])],
         ]);
 
         return;
@@ -2072,5 +2074,34 @@ it('can validate data with circular dependencies', function () {
                     'string' => 'Hello World',
                 ],
             ],
+        ]);
+});
+
+it('can validate a property with custom rules as array containing regex rule with "|"', function () {
+    $dataClass = new class () extends Data {
+        public string $property;
+
+        public static function rules(): array
+        {
+            return [
+                'property' => ['string', 'required', 'regex:/test|ok/'],
+            ];
+        }
+    };
+
+    DataValidationAsserter::for($dataClass)
+        ->assertRules([
+            'property' => ['string', 'required', 'regex:/test|ok/'],
+        ])
+        ->assertOk([
+            'property' => 'ok',
+        ]);
+});
+
+it('can handle a string as (wrong) payload', function () {
+    DataValidationAsserter::for(NestedData::class)
+        ->assertErrors(['hello world'])
+        ->assertErrors([
+            'simple' => 'hello-world',
         ]);
 });
