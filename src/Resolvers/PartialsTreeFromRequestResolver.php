@@ -5,10 +5,11 @@ namespace Spatie\LaravelData\Resolvers;
 use Illuminate\Http\Request;
 use Spatie\LaravelData\Contracts\BaseData;
 use Spatie\LaravelData\Contracts\BaseDataCollectable;
+use Spatie\LaravelData\Contracts\IncludeableData;
 use Spatie\LaravelData\Support\AllowedPartialsParser;
 use Spatie\LaravelData\Support\DataConfig;
 use Spatie\LaravelData\Support\PartialsParser;
-use Spatie\LaravelData\Support\Transformation\PartialTransformationContext;
+use Spatie\LaravelData\Support\PartialTrees;
 use TypeError;
 
 class PartialsTreeFromRequestResolver
@@ -21,9 +22,9 @@ class PartialsTreeFromRequestResolver
     }
 
     public function execute(
-        BaseData|BaseDataCollectable $data,
+        IncludeableData $data,
         Request $request,
-    ): PartialTransformationContext {
+    ): PartialTrees {
         $requestedIncludesTree = $this->partialsParser->execute(
             $request->has('include') ? $this->arrayFromRequest($request, 'include') : []
         );
@@ -48,11 +49,13 @@ class PartialsTreeFromRequestResolver
         $allowedRequestOnlyTree = $this->allowedPartialsParser->execute('allowedRequestOnly', $this->dataConfig->getDataClass($dataClass));
         $allowedRequestExceptTree = $this->allowedPartialsParser->execute('allowedRequestExcept', $this->dataConfig->getDataClass($dataClass));
 
-        return new PartialTransformationContext(
-            $requestedIncludesTree->intersect($allowedRequestIncludesTree),
-            $requestedExcludesTree->intersect($allowedRequestExcludesTree),
-            $requestedOnlyTree->intersect($allowedRequestOnlyTree),
-            $requestedExceptTree->intersect($allowedRequestExceptTree)
+        $partialTrees = $data->getPartialTrees();
+
+        return new PartialTrees(
+            $partialTrees->lazyIncluded->merge($requestedIncludesTree->intersect($allowedRequestIncludesTree)),
+            $partialTrees->lazyExcluded->merge($requestedExcludesTree->intersect($allowedRequestExcludesTree)),
+            $partialTrees->only->merge($requestedOnlyTree->intersect($allowedRequestOnlyTree)),
+            $partialTrees->except->merge($requestedExceptTree->intersect($allowedRequestExceptTree))
         );
     }
 

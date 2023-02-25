@@ -27,11 +27,11 @@ class RequiredRuleInferrer implements RuleInferrer
 
     protected function shouldAddRule(DataProperty $property, PropertyRules $rules): bool
     {
-        if ($property->type->isNullable() || $property->type->isOptional) {
+        if ($property->type->isNullable || $property->type->isOptional) {
             return false;
         }
 
-        if ($property->type->kind->isDataCollectable() && $rules->hasType(Present::class)) {
+        if ($property->type->isDataCollectable && $rules->hasType(Present::class)) {
             return false;
         }
 
