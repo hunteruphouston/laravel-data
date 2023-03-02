@@ -2,37 +2,17 @@
 
 All notable changes to `laravel-data` will be documented in this file.
 
-## 3.2.2 - 2023-03-30
+## 4.0.0
 
-- Fix issue when validating and creating a data object was impossible to use magic creation methods
-- Fix usage of properties' mapped output names in 'only', 'except', 'includes', and 'excludes' operations (#393)
-- Add some extra documentation
-
-## 3.2.1 - 2023-03-24
-
-- Introduce FormRequestNormalizer (#380)
-- Add support for models without all columns (#385)
-
-## 3.2.0 - 2023-03-17
-
-- Add benchmarks for testing data performance
-- Add some performance improvements for data creation and transformation
-
-## 3.1.3 - 2023-03-16
-
-- Performance improvements
-
-## 3.1.2 - 2023-03-10
-
-- Fix issue where promoted protected constructor parameters were seen as possible property canidates
-- Allow using closures within the with method (#372)
-- Add support for Validation Rule Contract in Rule rule (#362)
-- Allow laravel-data validation rules to be used in Laravel validator (#375)
-
-## 3.1.1 - 2023-03-02
-
-- Add WithCastable attribute (#349)
-- Quote non-standard object keys when transforming to Typescript (#367)
+- Allow arrays, Collections, Paginators, ... to be used as DataCollections
+- Add support for magically creating data collections
+- Rewritten transformation system with respect to includeable properties
+- Addition of collect method
+- Removal of collection method
+- Add support for using Laravel Model attributes as data properties
+- Add support for class defined defaults
+- Allow creating data objects using `from` without parameters
+- Add support for a Dto and Resource object
 
 ## 3.1.0 - 2023-02-10
 
@@ -46,40 +26,10 @@ All notable changes to `laravel-data` will be documented in this file.
 
 - The validation logic is completely rewritten
 - - Add support for nested nullable and optional data objects
-- 
-- 
-- 
-- 
-- 
-- 
 - - Allow referencing other fields in validation attributes when the data is nested
-- 
-- 
-- 
-- 
-- 
-- 
 - - Allow referencing url parameters (and even model properties) in validation attributes
-- 
-- 
-- 
-- 
-- 
-- 
 - - Allow circular dependencies when validating data
-- 
-- 
-- 
-- 
-- 
-- 
 - - Add support for nested validation messages and attributes
-- 
-- 
-- 
-- 
-- 
-- 
 - 
 - Package specific properties are renamed to avoid conflicts
 - Serialization logic updated to only serialize your properties

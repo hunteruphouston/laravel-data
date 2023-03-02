@@ -5,6 +5,8 @@ namespace Spatie\LaravelData\Resolvers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Spatie\LaravelData\Contracts\BaseData;
+use Spatie\LaravelData\Enums\CustomCreationMethodType;
+use Spatie\LaravelData\Normalizers\ArrayableNormalizer;
 use Spatie\LaravelData\Support\DataConfig;
 use Spatie\LaravelData\Support\DataMethod;
 
@@ -38,15 +40,20 @@ class DataFromSomethingResolver
             return $data;
         }
 
-        $properties = new Collection();
+        $properties = array_reduce(
+            $payloads,
+            function (Collection $carry, mixed $payload) use ($class) {
+                /** @var BaseData $class */
+                $pipeline = $class::pipeline();
 
-        $pipeline = $this->dataConfig->getResolvedDataPipeline($class);
+                foreach ($class::normalizers() as $normalizer) {
+                    $pipeline->normalizer($normalizer);
+                }
 
-        foreach ($payloads as $payload) {
-            foreach ($pipeline->execute($payload) as $key => $value) {
-                $properties[$key] = $value;
-            }
-        }
+                return $carry->merge($pipeline->using($payload)->execute());
+            },
+            collect(),
+        );
 
         return $this->dataFromArrayResolver->execute($class, $properties);
     }
@@ -62,8 +69,8 @@ class DataFromSomethingResolver
             ->getDataClass($class)
             ->methods
             ->filter(
-                fn (DataMethod $method) => $method->isCustomCreationMethod
-                    && ! in_array($method->name, $this->ignoredMagicalMethods)
+                fn (DataMethod $method) => $method->customCreationMethodType === CustomCreationMethodType::Object
+                && ! in_array($method->name, $this->ignoredMagicalMethods)
             );
 
         $methodName = null;
@@ -80,11 +87,13 @@ class DataFromSomethingResolver
             return null;
         }
 
-        $pipeline = $this->dataConfig->getResolvedDataPipeline($class);
-
         foreach ($payloads as $payload) {
             if ($payload instanceof Request) {
-                $pipeline->execute($payload);
+                $class::pipeline()
+                    ->normalizer(ArrayableNormalizer::class)
+                    ->into($class)
+                    ->using($payload)
+                    ->execute();
             }
         }
 

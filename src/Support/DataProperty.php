@@ -5,12 +5,14 @@ namespace Spatie\LaravelData\Support;
 use Illuminate\Support\Collection;
 use ReflectionAttribute;
 use ReflectionProperty;
-use Spatie\LaravelData\Attributes\GetsCast;
+use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Attributes\WithoutValidation;
 use Spatie\LaravelData\Attributes\WithTransformer;
 use Spatie\LaravelData\Casts\Cast;
 use Spatie\LaravelData\Mappers\NameMapper;
 use Spatie\LaravelData\Resolvers\NameMappersResolver;
+use Spatie\LaravelData\Support\Annotations\DataCollectableAnnotation;
+use Spatie\LaravelData\Support\Factories\DataTypeFactory;
 use Spatie\LaravelData\Transformers\Transformer;
 
 /**
@@ -41,6 +43,7 @@ class DataProperty
         mixed $defaultValue = null,
         ?NameMapper $classInputNameMapper = null,
         ?NameMapper $classOutputNameMapper = null,
+        ?DataCollectableAnnotation $classDefinedDataCollectableAnnotation = null,
     ): self {
         $attributes = collect($property->getAttributes())
             ->filter(fn (ReflectionAttribute $reflectionAttribute) => class_exists($reflectionAttribute->getName()))
@@ -63,13 +66,13 @@ class DataProperty
         return new self(
             name: $property->name,
             className: $property->class,
-            type: DataType::create($property),
+            type: DataTypeFactory::create()->build($property, $classDefinedDataCollectableAnnotation),
             validate: ! $attributes->contains(fn (object $attribute) => $attribute instanceof WithoutValidation),
             isPromoted: $property->isPromoted(),
             isReadonly: $property->isReadOnly(),
             hasDefaultValue: $property->isPromoted() ? $hasDefaultValue : $property->hasDefaultValue(),
             defaultValue: $property->isPromoted() ? $defaultValue : $property->getDefaultValue(),
-            cast: $attributes->first(fn (object $attribute) => $attribute instanceof GetsCast)?->get(),
+            cast: $attributes->first(fn (object $attribute) => $attribute instanceof WithCast)?->get(),
             transformer: $attributes->first(fn (object $attribute) => $attribute instanceof WithTransformer)?->get(),
             inputMappedName: $inputMappedName,
             outputMappedName: $outputMappedName,

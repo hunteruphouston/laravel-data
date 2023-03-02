@@ -24,20 +24,12 @@ trait AppendableData
     {
         $additional = $this->with();
 
-        $computedAdditional = [];
-
-        foreach ($additional as $name => $value) {
-            $computedAdditional[$name] = $value instanceof Closure
-                ? ($value)($this)
-                : $value;
-        }
-
         foreach ($this->_additional as $name => $value) {
-            $computedAdditional[$name] = $value instanceof Closure
+            $additional[$name] = $value instanceof Closure
                 ? ($value)($this)
                 : $value;
         }
 
-        return $computedAdditional;
+        return $additional;
     }
 }
