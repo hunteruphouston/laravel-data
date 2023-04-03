@@ -58,6 +58,7 @@ use Spatie\LaravelData\Tests\Fakes\Transformers\ConfidentialDataCollectionTransf
 use Spatie\LaravelData\Tests\Fakes\Transformers\ConfidentialDataTransformer;
 use Spatie\LaravelData\Tests\Fakes\Transformers\StringToUpperTransformer;
 use Spatie\LaravelData\Tests\Fakes\UlarData;
+use Spatie\LaravelData\Tests\Fakes\UnionData;
 use Spatie\LaravelData\Transformers\DateTimeInterfaceTransformer;
 use Spatie\LaravelData\WithData;
 
@@ -1002,7 +1003,7 @@ it('can use a custom transformer', function () {
             public Data $nestedData,
             #[
                 WithTransformer(ConfidentialDataCollectionTransformer::class),
-                DataCollectionOf(SimpleData::class)
+            DataCollectionOf(SimpleData::class)
             ]
             public DataCollection $nestedDataCollection,
         ) {
@@ -1269,7 +1270,7 @@ it('can map transformed property names', function () {
             public DataCollection $nested_collection,
             #[
                 MapOutputName('nested_other_collection'),
-                DataCollectionOf(SimpleDataWithMappedProperty::class)
+            DataCollectionOf(SimpleDataWithMappedProperty::class)
             ]
             public DataCollection $nested_renamed_collection,
         ) {
@@ -2277,4 +2278,32 @@ it('during the serialization process some properties are thrown away', function 
     expect($invaded->_only)->toBeEmpty();
     expect($invaded->_except)->toBeEmpty();
     expect($invaded->_wrap)->toBeNull();
+});
+
+it('can fetch lazy union data', function () {
+    $data = UnionData::from(1);
+
+    expect($data->id)
+        ->toBe(1)
+        ->and($data->simple->string)
+        ->toBe('A')
+        ->and($data->dataCollection->toCollection()->pluck('string')->toArray())
+        ->toBe(['B', 'C'])
+        ->and($data->fakeModel->string)
+        ->toBe('lazy')
+    ;
+});
+
+it('can fetch non-lazy union data', function () {
+    $data = UnionData::from('A');
+
+    expect($data->id)
+        ->toBe(1)
+        ->and($data->simple->string)
+        ->toBe('A')
+        ->and($data->dataCollection->toCollection()->pluck('string')->toArray())
+        ->toBe(['B', 'C'])
+        ->and($data->fakeModel->string)
+        ->toBe('non-lazy')
+    ;
 });
