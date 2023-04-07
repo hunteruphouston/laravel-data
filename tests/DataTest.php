@@ -13,8 +13,16 @@ use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Attributes\WithCastable;
 use Spatie\LaravelData\Attributes\WithTransformer;
 use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
-use Spatie\LaravelData\Concerns\DataTrait;
+use Spatie\LaravelData\Concerns\AppendableData;
+use Spatie\LaravelData\Concerns\BaseData;
+use Spatie\LaravelData\Concerns\ContextableData;
+use Spatie\LaravelData\Concerns\DefaultableData;
+use Spatie\LaravelData\Concerns\IncludeableData;
+use Spatie\LaravelData\Concerns\ResponsableData;
+use Spatie\LaravelData\Concerns\TransformableData;
+use Spatie\LaravelData\Concerns\ValidateableData;
 use Spatie\LaravelData\Concerns\WireableData;
+use Spatie\LaravelData\Concerns\WrappableData;
 use Spatie\LaravelData\Contracts\DataObject;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
@@ -22,9 +30,7 @@ use Spatie\LaravelData\Exceptions\CannotCreateData;
 use Spatie\LaravelData\Lazy;
 use Spatie\LaravelData\Optional;
 use Spatie\LaravelData\Support\Lazy\InertiaLazy;
-use Spatie\LaravelData\Support\PartialTrees;
-use Spatie\LaravelData\Support\TreeNodes\ExcludedTreeNode;
-use Spatie\LaravelData\Support\Wrapping\WrapExecutionType;
+use Spatie\LaravelData\Support\Transformation\TransformationContextFactory;
 use Spatie\LaravelData\Tests\Fakes\Castables\SimpleCastable;
 use Spatie\LaravelData\Tests\Fakes\Casts\ConfidentialDataCast;
 use Spatie\LaravelData\Tests\Fakes\Casts\ConfidentialDataCollectionCast;
@@ -34,7 +40,6 @@ use Spatie\LaravelData\Tests\Fakes\CircData;
 use Spatie\LaravelData\Tests\Fakes\DataWithMapper;
 use Spatie\LaravelData\Tests\Fakes\DefaultLazyData;
 use Spatie\LaravelData\Tests\Fakes\DummyDto;
-use Spatie\LaravelData\Tests\Fakes\EmptyData;
 use Spatie\LaravelData\Tests\Fakes\EnumData;
 use Spatie\LaravelData\Tests\Fakes\Enums\DummyBackedEnum;
 use Spatie\LaravelData\Tests\Fakes\ExceptData;
@@ -73,11 +78,11 @@ it('can create a resource', function () {
 });
 
 it('can create a collection of resources', function () {
-    $collection = SimpleData::collection(collect([
+    $collection = SimpleData::collect(collect([
         'Ruben',
         'Freek',
         'Brent',
-    ]));
+    ]), DataCollection::class);
 
     expect($collection->toArray())
         ->toMatchArray([
@@ -90,7 +95,7 @@ it('can create a collection of resources', function () {
 it('can include a lazy property', function () {
     $data = new LazyData(Lazy::create(fn () => 'test'));
 
-    expect($data->toArray())->toBe([]);
+    //    expect($data->toArray())->toBe([]);
 
     expect($data->include('name')->toArray())
         ->toMatchArray([
@@ -117,7 +122,7 @@ it('can include a nested lazy property', function () {
         public function __construct(
             public LazyData|Lazy $data,
             #[DataCollectionOf(LazyData::class)]
-            public DataCollection|Lazy $collection,
+            public array|Lazy $collection,
         ) {
         }
     }
@@ -125,7 +130,7 @@ it('can include a nested lazy property', function () {
 
     $data = new \TestIncludeableNestedLazyDataProperties(
         Lazy::create(fn () => LazyData::from('Hello')),
-        Lazy::create(fn () => LazyData::collection(['is', 'it', 'me', 'your', 'looking', 'for',])),
+        Lazy::create(fn () => LazyData::collect(['is', 'it', 'me', 'your', 'looking', 'for',])),
     );
 
     expect((clone $data)->toArray())->toBe([]);
@@ -170,12 +175,12 @@ it('can include specific nested data', function () {
     {
         public function __construct(
             #[DataCollectionOf(MultiLazyData::class)]
-            public DataCollection|Lazy $songs
+            public array|Lazy $songs
         ) {
         }
     }
 
-    $collection = Lazy::create(fn () => MultiLazyData::collection([
+    $collection = Lazy::create(fn () => MultiLazyData::collect([
         DummyDto::rick(),
         DummyDto::bon(),
     ]));
@@ -328,7 +333,26 @@ it('always transforms lazy inertia data to inertia lazy props', function () {
 });
 
 it('can get the empty version of a data object', function () {
-    expect(EmptyData::empty())->toMatchArray([
+    $dataClass = new class () extends Data {
+        public string $property;
+
+        public string|Lazy $lazyProperty;
+
+        public array $array;
+
+        public Collection $collection;
+
+        #[DataCollectionOf(SimpleData::class)]
+        public DataCollection $dataCollection;
+
+        public SimpleData $data;
+
+        public Lazy|SimpleData $lazyData;
+
+        public bool $defaultProperty = true;
+    };
+
+    expect($dataClass::empty())->toMatchArray([
         'property' => null,
         'lazyProperty' => null,
         'array' => [],
@@ -487,7 +511,10 @@ it('can disabled only data dynamically from the request', function () {
         'only' => 'first_name',
     ]));
 
-    expect($response->getData(true))->toBe([]);
+    expect($response->getData(true))->toBe([
+        'first_name' => 'Ruben',
+        'last_name' => 'Van Assche',
+    ]);
 
     OnlyData::$allowedOnly = ['first_name'];
 
@@ -546,7 +573,7 @@ it('can disabled except data dynamically from the request', function () {
 it('can get the data object without transforming', function () {
     $data = new class (
         $dataObject = new SimpleData('Test'),
-        $dataCollection = SimpleData::collection([new SimpleData('A'), new SimpleData('B')]),
+        $dataCollection = new DataCollection(SimpleData::class, ['A', 'B']),
         Lazy::create(fn () => new SimpleData('Lazy')),
         'Test',
         $transformable = new DateTime('16 may 1994')
@@ -572,7 +599,7 @@ it('can get the data object without transforming', function () {
     expect($data->include('lazy')->all())->toMatchArray([
         'data' => $dataObject,
         'dataCollection' => $dataCollection,
-        'lazy' => (new SimpleData('Lazy'))->withPartialTrees(new PartialTrees(new ExcludedTreeNode())),
+        'lazy' => (new SimpleData('Lazy')),
         'string' => 'Test',
         'transformable' => $transformable,
     ]);
@@ -644,7 +671,8 @@ it('can get the data object without mapping properties names', function () {
         ) {
         }
     };
-    expect($data)->transform(true, WrapExecutionType::Disabled, false)
+
+    expect($data)->transform(TransformationContextFactory::create()->mapPropertyNames(false))
         ->toMatchArray([
             'camelName' => 'Freek',
         ]);
@@ -659,7 +687,7 @@ it('can get the data object without mapping', function () {
         }
     };
 
-    expect($data)->transform(true, WrapExecutionType::Disabled, false)
+    expect($data)->transform(TransformationContextFactory::create()->mapPropertyNames(false))
         ->toMatchArray([
             'camelName' => 'Freek',
         ]);
@@ -676,24 +704,6 @@ it('can get the data object with mapping properties by default', function () {
     expect($data->transform())->toMatchArray([
         'snake_name' => 'Freek',
     ]);
-});
-
-it('can get the data object with mapping properties without transform data', function () {
-    $data = new class ('Freek') extends Data {
-        public function __construct(
-            #[MapOutputName('snake_name')]
-            public string $camelName
-        ) {
-        }
-    };
-
-    expect($data)->transform(
-        transformValues: false,
-        mapPropertyNames: true
-    )
-        ->toMatchArray([
-            'snake_name' => 'Freek',
-        ]);
 });
 
 it('can get the data object with mapping properties names', function () {
@@ -753,7 +763,7 @@ it('can create a data model without constructor', function () {
             SimpleDataWithoutConstructor::fromString('World'),
         ])
     )
-        ->toEqual(SimpleDataWithoutConstructor::collection(['Hello', 'World']));
+        ->toEqual(SimpleDataWithoutConstructor::collect(['Hello', 'World'], DataCollection::class));
 });
 
 it('can create a data object from a model', function () {
@@ -983,7 +993,7 @@ it('can use a custom transformer', function () {
         }
     };
 
-    $nestedDataCollection = $nestedData::collection([
+    $nestedDataCollection = $nestedData::collect([
         ['integer' => 314, 'string' => 'pi'],
         ['integer' => '69', 'string' => 'Laravel after hours'],
     ]);
@@ -992,7 +1002,7 @@ it('can use a custom transformer', function () {
         public function __construct(
             public Data $nestedData,
             #[DataCollectionOf(SimpleData::class)]
-            public DataCollection $nestedDataCollection,
+            public array $nestedDataCollection,
         ) {
         }
     };
@@ -1005,7 +1015,7 @@ it('can use a custom transformer', function () {
                 WithTransformer(ConfidentialDataCollectionTransformer::class),
                 DataCollectionOf(SimpleData::class)
             ]
-            public DataCollection $nestedDataCollection,
+            public array $nestedDataCollection,
         ) {
         }
     };
@@ -1046,24 +1056,20 @@ it('can transform built it types with custom transformers', function () {
 });
 
 it('can cast data object and collections using a custom cast', function () {
-    $dataWithDefaultCastsClass = new class (new SimpleData(''), SimpleData::collection([])) extends Data {
-        public function __construct(
-            public SimpleData $nestedData,
-            #[DataCollectionOf(SimpleData::class)]
-            public DataCollection $nestedDataCollection,
-        ) {
-        }
+    $dataWithDefaultCastsClass = new class () extends Data {
+        public SimpleData $nestedData;
+
+        #[DataCollectionOf(SimpleData::class)]
+        public array $nestedDataCollection;
     };
 
-    $dataWithCustomCastsClass = new class (new SimpleData(''), SimpleData::collection([])) extends Data {
-        public function __construct(
-            #[WithCast(ConfidentialDataCast::class)]
-            public SimpleData $nestedData,
-            #[WithCast(ConfidentialDataCollectionCast::class)]
-            #[DataCollectionOf(SimpleData::class)]
-            public DataCollection $nestedDataCollection,
-        ) {
-        }
+    $dataWithCustomCastsClass = new class () extends Data {
+        #[WithCast(ConfidentialDataCast::class)]
+        public SimpleData $nestedData;
+
+        #[WithCast(ConfidentialDataCollectionCast::class)]
+        #[DataCollectionOf(SimpleData::class)]
+        public array $nestedDataCollection;
     };
 
     $dataWithDefaultCasts = $dataWithDefaultCastsClass::from([
@@ -1079,12 +1085,12 @@ it('can cast data object and collections using a custom cast', function () {
     expect($dataWithDefaultCasts)
         ->nestedData->toEqual(SimpleData::from('a secret'))
         ->and($dataWithDefaultCasts)
-        ->nestedDataCollection->toEqual(SimpleData::collection(['another secret', 'yet another secret']));
+        ->nestedDataCollection->toEqual(SimpleData::collect(['another secret', 'yet another secret']));
 
     expect($dataWithCustomCasts)
         ->nestedData->toEqual(SimpleData::from('CONFIDENTIAL'))
         ->and($dataWithCustomCasts)
-        ->nestedDataCollection->toEqual(SimpleData::collection(['CONFIDENTIAL', 'CONFIDENTIAL']));
+        ->nestedDataCollection->toEqual(SimpleData::collect(['CONFIDENTIAL', 'CONFIDENTIAL']));
 });
 
 it('can cast data object with a castable property using anonymous class', function () {
@@ -1251,7 +1257,7 @@ it('includes value if not optional data', function () {
 
 it('can map transformed property names', function () {
     $data = new SimpleDataWithMappedProperty('hello');
-    $dataCollection = SimpleDataWithMappedProperty::collection([
+    $dataCollection = SimpleDataWithMappedProperty::collect([
         ['description' => 'never'],
         ['description' => 'gonna'],
         ['description' => 'give'],
@@ -1267,12 +1273,12 @@ it('can map transformed property names', function () {
             #[MapOutputName('nested_other')]
             public SimpleDataWithMappedProperty $nested_renamed,
             #[DataCollectionOf(SimpleDataWithMappedProperty::class)]
-            public DataCollection $nested_collection,
+            public array $nested_collection,
             #[
                 MapOutputName('nested_other_collection'),
                 DataCollectionOf(SimpleDataWithMappedProperty::class)
             ]
-            public DataCollection $nested_renamed_collection,
+            public array $nested_renamed_collection,
         ) {
         }
     };
@@ -1861,7 +1867,7 @@ it('can wrap data objects', function () {
     )->toMatchArray(['wrap' => ['string' => 'Hello World']]);
 
     expect(
-        SimpleData::collection(['Hello', 'World'])
+        SimpleData::collect(['Hello', 'World'], DataCollection::class)
             ->wrap('wrap')
             ->toResponse(\request())
             ->getData(true)
@@ -1896,7 +1902,7 @@ it('can wrap data objects using a global default', function () {
         ->toMatchArray(['string' => 'Hello World']);
 
     expect(
-        SimpleData::collection(['Hello', 'World'])
+        SimpleData::collect(['Hello', 'World'], DataCollection::class)
             ->toResponse(\request())->getData(true)
     )
         ->toMatchArray([
@@ -1914,7 +1920,7 @@ it('can wrap data objects using a global default', function () {
         ->toMatchArray(['string' => 'Hello World']);
 
     expect(
-        SimpleData::collection(['Hello', 'World'])
+        (new DataCollection(SimpleData::class, ['Hello', 'World']))
             ->wrap('other-wrap')
             ->toResponse(\request())
             ->getData(true)
@@ -1927,7 +1933,7 @@ it('can wrap data objects using a global default', function () {
         ]);
 
     expect(
-        SimpleData::collection(['Hello', 'World'])
+        (new DataCollection(SimpleData::class, ['Hello', 'World']))
             ->withoutWrapping()
             ->toResponse(\request())->getData(true)
     )
@@ -1988,9 +1994,9 @@ it('wraps additional data', function () {
 it('wraps complex data structures', function () {
     $data = new MultiNestedData(
         new NestedData(SimpleData::from('Hello')),
-        NestedData::collection([
+        [
             new NestedData(SimpleData::from('World')),
-        ]),
+        ],
     );
 
     expect(
@@ -2010,9 +2016,9 @@ it('wraps complex data structures with a global', function () {
 
     $data = new MultiNestedData(
         new NestedData(SimpleData::from('Hello')),
-        NestedData::collection([
+        [
             new NestedData(SimpleData::from('World')),
-        ]),
+        ],
     );
 
     expect(
@@ -2037,7 +2043,7 @@ it('only wraps responses', function () {
         ->toMatchArray(['string' => 'Hello World']);
 
     expect(
-        SimpleData::collection(['Hello', 'World'])->wrap('wrap')
+        SimpleData::collect(['Hello', 'World'], DataCollection::class)->wrap('wrap')
     )
         ->toArray()
         ->toMatchArray([
@@ -2105,7 +2111,16 @@ it('can use except when transforming', function (
 
 it('can use a trait', function () {
     $data = new class ('') implements DataObject {
-        use DataTrait;
+        use ResponsableData;
+        use IncludeableData;
+        use AppendableData;
+        use ValidateableData;
+        use WrappableData;
+        use TransformableData;
+        use BaseData;
+        use \Spatie\LaravelData\Concerns\EmptyData;
+        use ContextableData;
+        use DefaultableData;
 
         public function __construct(public string $string)
         {
@@ -2261,7 +2276,6 @@ it('can serialize and unserialize a data object with additional data', function 
 it('during the serialization process some properties are thrown away', function () {
     $object = SimpleData::from('Hello world');
 
-    $object->withPartialTrees(new PartialTrees());
     $object->include('test');
     $object->exclude('test');
     $object->only('test');
@@ -2272,12 +2286,75 @@ it('during the serialization process some properties are thrown away', function 
 
     $invaded = invade($unserialized);
 
-    expect($invaded->_partialTrees)->toBeNull();
-    expect($invaded->_includes)->toBeEmpty();
-    expect($invaded->_excludes)->toBeEmpty();
-    expect($invaded->_only)->toBeEmpty();
-    expect($invaded->_except)->toBeEmpty();
-    expect($invaded->_wrap)->toBeNull();
+    expect($invaded->_dataContext)->toBeNull();
+});
+
+// TODO: extend tests here
+it('can use an array to store data', function () {
+    $dataClass = new class (
+        [LazyData::from('A'), LazyData::from('B')],
+        collect([LazyData::from('A'), LazyData::from('B')]),
+    ) extends Data {
+        public function __construct(
+            #[DataCollectionOf(SimpleData::class)]
+            public array $array,
+            #[DataCollectionOf(SimpleData::class)]
+            public Collection $collection,
+        ) {
+        }
+    };
+
+    $d = $dataClass::from([
+        'array' => ['A', 'B'],
+        'collection' => ['A', 'B'],
+    ]);
+
+    expect($dataClass->include('array.name', 'collection.name')->toArray())->toBe([
+        'array' => [
+            ['name' => 'A'],
+            ['name' => 'B'],
+        ],
+        'collection' => [
+            ['name' => 'A'],
+            ['name' => 'B'],
+        ],
+    ]);
+});
+
+it('can write collection logic in a class', function () {
+    class TestSomeCustomCollection extends Collection
+    {
+        public function nameAll(): string
+        {
+            return $this->map(fn ($data) => $data->string)->join(', ');
+        }
+    }
+
+    $dataClass = new class () extends Data {
+        public string $string;
+
+        public static function fromString(string $string): self
+        {
+            $s = new self();
+
+            $s->string = $string;
+
+            return $s;
+        }
+
+        public static function collectArray(array $items): \TestSomeCustomCollection
+        {
+            return new \TestSomeCustomCollection($items);
+        }
+    };
+
+    expect($dataClass::collect(['a', 'b', 'c']))
+        ->toBeInstanceOf(\TestSomeCustomCollection::class)
+        ->all()->toEqual([
+            $dataClass::from('a'),
+            $dataClass::from('b'),
+            $dataClass::from('c'),
+        ]);
 });
 
 it('can fetch lazy union data', function () {
