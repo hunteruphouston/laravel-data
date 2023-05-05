@@ -11,10 +11,20 @@ class DefaultValuesDataPipe implements DataPipe
 {
     public function handle(mixed $payload, DataClass $class, Collection $properties): Collection
     {
+        $dataDefaults = $class->defaultable
+            ? app()->call([$class->name, 'defaults'])
+            : [];
+
         $class
             ->properties
             ->filter(fn (DataProperty $property) => ! $properties->has($property->name))
-            ->each(function (DataProperty $property) use (&$properties) {
+            ->each(function (DataProperty $property) use ($dataDefaults, &$properties) {
+                if (array_key_exists($property->name, $dataDefaults)) {
+                    $properties[$property->name] = $dataDefaults[$property->name];
+
+                    return;
+                }
+
                 if ($property->hasDefaultValue) {
                     $properties[$property->name] = $property->defaultValue;
 
@@ -27,7 +37,7 @@ class DefaultValuesDataPipe implements DataPipe
                     return;
                 }
 
-                if ($property->type->isNullable) {
+                if ($property->type->isNullable()) {
                     $properties[$property->name] = null;
 
                     return;
