@@ -10,10 +10,17 @@ use Illuminate\Validation\ValidationException;
 use Inertia\LazyProp;
 use Spatie\LaravelData\Attributes\Computed;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
+use Spatie\LaravelData\Attributes\MapName;
 use Spatie\LaravelData\Attributes\MapOutputName;
+use Spatie\LaravelData\Attributes\Validation\Max;
 use Spatie\LaravelData\Attributes\Validation\Min;
+use Spatie\LaravelData\Attributes\Validation\Password;
+use Spatie\LaravelData\Attributes\Validation\Required;
+use Spatie\LaravelData\Attributes\Validation\Same;
+use Spatie\LaravelData\Attributes\Validation\StringType;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Attributes\WithCastable;
+use Spatie\LaravelData\Attributes\WithoutValidation;
 use Spatie\LaravelData\Attributes\WithTransformer;
 use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
 use Spatie\LaravelData\Concerns\DataTrait;
@@ -2328,7 +2335,7 @@ it('can fetch non-lazy union data', function () {
 });
 
 it('can set a default value for data object', function () {
-    $dataObject = new class ('', '') extends Data {
+    $dataObject = new class('', '') extends Data {
         #[Min(10)]
         public string|Optional $full_name;
 
@@ -2355,12 +2362,12 @@ it('can set a default value for data object', function () {
         ->last_name->toBe('Van Assche')
         ->full_name->toBe('Ruben Van Assche');
 
-    expect(fn () => $dataObject::validateAndCreate(['first_name' => 'Ruben', 'last_name' => 'Van Assche', 'full_name' => 'too short']))
+    expect(fn() => $dataObject::validateAndCreate(['first_name' => 'Ruben', 'last_name' => 'Van Assche', 'full_name' => 'too short']))
         ->toThrow(ValidationException::class);
 });
 
-it('can have a computed value', function () {
-    $dataObject = new class ('', '') extends Data {
+it('can have a computed value', function (){
+    $dataObject = new class('', '') extends Data {
         #[Computed]
         public string $full_name;
 
@@ -2382,6 +2389,6 @@ it('can have a computed value', function () {
         ->last_name->toBe('Van Assche')
         ->full_name->toBe('Ruben Van Assche');
 
-    expect(fn () => $dataObject::from(['first_name' => 'Ruben', 'last_name' => 'Van Assche', 'full_name' => 'Ruben Versieck']))
+    expect(fn() => $dataObject::from(['first_name' => 'Ruben', 'last_name' => 'Van Assche', 'full_name' => 'Ruben Versieck']))
         ->toThrow(CannotSetComputedValue::class);
 });
