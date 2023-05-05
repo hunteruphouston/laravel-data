@@ -14,7 +14,7 @@ trait ResponsableData
     /**
      * @param \Illuminate\Http\Request $request
      *
-     * @return \Symfony\Component\HttpFoundation\Response
+     * @return \Illuminate\Http\JsonResponse
      */
     public function toResponse($request)
     {
