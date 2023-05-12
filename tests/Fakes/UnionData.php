@@ -24,7 +24,7 @@ class UnionData extends Data
         return new self(
             id: $id,
             simple: Lazy::create(fn () => SimpleData::from('A')),
-            dataCollection: Lazy::create(fn () => SimpleData::collect(['B', 'C'], DataCollection::class)),
+            dataCollection: Lazy::create(fn () => SimpleData::collection(['B', 'C'])),
             fakeModel: Lazy::create(fn () => FakeModel::factory()->create([
                 'string' => 'lazy',
             ])),
@@ -36,7 +36,7 @@ class UnionData extends Data
         return new self(
             id: 1,
             simple: SimpleData::from($name),
-            dataCollection: SimpleData::collect(['B', 'C'], DataCollection::class),
+            dataCollection: SimpleData::collection(['B', 'C']),
             fakeModel: FakeModel::factory()->create([
                 'string' => 'non-lazy',
             ]),

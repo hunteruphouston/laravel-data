@@ -2,18 +2,6 @@
 
 All notable changes to `laravel-data` will be documented in this file.
 
-## 4.0.0
-
-- Allow arrays, Collections, Paginators, ... to be used as DataCollections
-- Add support for magically creating data collections
-- Rewritten transformation system with respect to includeable properties
-- Addition of collect method
-- Removal of collection method
-- Add support for using Laravel Model attributes as data properties
-- Add support for class defined defaults
-- Allow creating data objects using `from` without parameters
-- Add support for a Dto and Resource object
-
 ## 3.5.0 - 2023-05-05
 
 - Add support for computed values
@@ -90,11 +78,77 @@ All notable changes to `laravel-data` will be documented in this file.
 ## 3.0.0 - 2023-02-01
 
 - The validation logic is completely rewritten
-- Add support for nested nullable and optional data objects
-- Allow referencing other fields in validation attributes when the data is nested
-- Allow referencing url parameters (and even model properties) in validation attributes
-- Allow circular dependencies when validating data
-- Add support for nested validation messages and attributes
+- - Add support for nested nullable and optional data objects
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- - Allow referencing other fields in validation attributes when the data is nested
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- - Allow referencing url parameters (and even model properties) in validation attributes
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- - Allow circular dependencies when validating data
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- - Add support for nested validation messages and attributes
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
+- 
 - Package specific properties are renamed to avoid conflicts
 - Serialization logic updated to only serialize your properties
 - Prevent fatal error when passing a string containing only an integer to JSON Normalizer (#322)
