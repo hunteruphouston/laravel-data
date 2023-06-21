@@ -56,12 +56,12 @@ class CastPropertiesDataPipe implements DataPipe
             return $cast->cast($property, $value, $castContext);
         }
 
-        if ($property->type->isDataObject) {
+        if ($property->type->kind->isDataObject()) {
             return $property->type->dataClass::from($value);
         }
 
-        if ($property->type->isDataCollectable) {
-            return $property->type->dataClass::collection($value);
+        if ($property->type->kind->isDataCollectable()) {
+            return $property->type->dataClass::collect($value, $property->type->dataCollectableClass);
         }
 
         return $value;
@@ -69,8 +69,14 @@ class CastPropertiesDataPipe implements DataPipe
 
     protected function shouldBeCasted(DataProperty $property, mixed $value): bool
     {
-        return gettype($value) === 'object'
-            ? ! $property->type->acceptsValue($value)
-            : true;
+        if (gettype($value) !== 'object') {
+            return true;
+        }
+
+        if ($property->type->kind->isDataCollectable()) {
+            return true; // Transform everything to data objects
+        }
+
+        return $property->type->type->acceptsValue($value) === false;
     }
 }
