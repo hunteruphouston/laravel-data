@@ -45,9 +45,9 @@ class DataCollection implements DataCollectable, ArrayAccess
      */
     public function __construct(
         public readonly string $dataClass,
-        Enumerable|array|DataCollection|null $items
+        Enumerable|array|DataCollection $items
     ) {
-        if (is_array($items) || is_null($items)) {
+        if (is_array($items)) {
             $items = new Collection($items);
         }
 
