@@ -857,7 +857,7 @@ public string $closure;
 
 ### Unique
 
-[Docs](https://laravel.com/docs/9.x/validation#rule-unqiue)
+[Docs](https://laravel.com/docs/9.x/validation#rule-unique)
 
 ```php
 #[Unique('users')]
@@ -885,6 +885,15 @@ public string $closure;
 
 ```php
 #[Url]
+public string $closure; 
+```
+
+### Ulid
+
+[Docs](https://laravel.com/docs/9.x/validation#rule-ulid)
+
+```php
+#[Ulid]
 public string $closure; 
 ```
 

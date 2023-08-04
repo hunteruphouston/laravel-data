@@ -14,8 +14,6 @@ use Spatie\LaravelData\Attributes\WithoutValidation;
 
 use Spatie\LaravelData\Data;
 
-use Spatie\LaravelData\DataCollection;
-
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
 use Spatie\LaravelData\Tests\Fakes\SimpleDataWithExplicitValidationRuleAttributeData;
 
@@ -151,10 +149,10 @@ it('can wrap data', function () {
 
 it('can wrap data collections', function () {
     Route::post('/example-route', function () {
-        return SimpleData::collect([
+        return SimpleData::collection([
             request()->input('string'),
             strtoupper(request()->input('string')),
-        ], DataCollection::class)->wrap('data');
+        ])->wrap('data');
     });
 
     performRequest('Hello World')
