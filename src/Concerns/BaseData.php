@@ -6,6 +6,7 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Pagination\AbstractCursorPaginator;
 use Illuminate\Pagination\AbstractPaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Enumerable;
 use Spatie\LaravelData\CursorPaginatedDataCollection;
 use Spatie\LaravelData\DataCollection;
@@ -17,21 +18,13 @@ use Spatie\LaravelData\DataPipes\FillRouteParameterPropertiesDataPipe;
 use Spatie\LaravelData\DataPipes\MapPropertiesDataPipe;
 use Spatie\LaravelData\DataPipes\ValidatePropertiesDataPipe;
 use Spatie\LaravelData\PaginatedDataCollection;
+use Spatie\LaravelData\Resolvers\DataCollectableFromSomethingResolver;
 use Spatie\LaravelData\Resolvers\DataFromSomethingResolver;
-use Spatie\LaravelData\Resolvers\EmptyDataResolver;
 use Spatie\LaravelData\Support\DataConfig;
 use Spatie\LaravelData\Support\DataProperty;
-use Spatie\LaravelData\Support\Wrapping\WrapExecutionType;
-use Spatie\LaravelData\Transformers\DataTransformer;
 
 trait BaseData
 {
-    protected static string $_collectionClass = DataCollection::class;
-
-    protected static string $_paginatedCollectionClass = PaginatedDataCollection::class;
-
-    protected static string $_cursorPaginatedCollectionClass = CursorPaginatedDataCollection::class;
-
     public static function optional(mixed ...$payloads): ?static
     {
         if (count($payloads) === 0) {
@@ -63,6 +56,24 @@ trait BaseData
         );
     }
 
+    public static function collect(mixed $items, ?string $into = null): array|DataCollection|PaginatedDataCollection|CursorPaginatedDataCollection|Enumerable|AbstractPaginator|Paginator|AbstractCursorPaginator|CursorPaginator
+    {
+        return app(DataCollectableFromSomethingResolver::class)->execute(
+            static::class,
+            $items,
+            $into
+        );
+    }
+
+    public static function withoutMagicalCreationCollect(mixed $items, ?string $into = null): array|DataCollection|PaginatedDataCollection|CursorPaginatedDataCollection|Enumerable|AbstractPaginator|Paginator|AbstractCursorPaginator|CursorPaginator
+    {
+        return app(DataCollectableFromSomethingResolver::class)->withoutMagicalCreation()->execute(
+            static::class,
+            $items,
+            $into
+        );
+    }
+
     public static function normalizers(): array
     {
         return config('data.normalizers');
@@ -80,30 +91,9 @@ trait BaseData
             ->through(CastPropertiesDataPipe::class);
     }
 
-    public static function collection(Enumerable|array|AbstractPaginator|Paginator|AbstractCursorPaginator|CursorPaginator|DataCollection|null $items): DataCollection|CursorPaginatedDataCollection|PaginatedDataCollection
+    public static function prepareForPipeline(Collection $properties): Collection
     {
-        if ($items instanceof Paginator || $items instanceof AbstractPaginator) {
-            return new (static::$_paginatedCollectionClass)(static::class, $items);
-        }
-
-        if ($items instanceof AbstractCursorPaginator || $items instanceof CursorPaginator) {
-            return new (static::$_cursorPaginatedCollectionClass)(static::class, $items);
-        }
-
-        return new (static::$_collectionClass)(static::class, $items);
-    }
-
-    public static function empty(array $extra = []): array
-    {
-        return app(EmptyDataResolver::class)->execute(static::class, $extra);
-    }
-
-    public function transform(
-        bool $transformValues = true,
-        WrapExecutionType $wrapExecutionType = WrapExecutionType::Disabled,
-        bool $mapPropertyNames = true,
-    ): array {
-        return DataTransformer::create($transformValues, $wrapExecutionType, $mapPropertyNames)->transform($this);
+        return $properties;
     }
 
     public function __sleep(): array
