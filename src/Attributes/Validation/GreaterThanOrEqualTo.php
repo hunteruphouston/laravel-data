@@ -5,7 +5,7 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 use Spatie\LaravelData\Support\Validation\References\FieldReference;
 
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
+#[Attribute(Attribute::TARGET_PROPERTY)]
 class GreaterThanOrEqualTo extends StringValidationAttribute
 {
     protected FieldReference $field;

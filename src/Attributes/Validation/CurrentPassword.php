@@ -6,7 +6,7 @@ use Attribute;
 use Spatie\LaravelData\Support\Validation\References\RouteParameterReference;
 use Spatie\LaravelData\Tests\Fakes\Enums\DummyBackedEnum;
 
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
+#[Attribute(Attribute::TARGET_PROPERTY)]
 class CurrentPassword extends StringValidationAttribute
 {
     public function __construct(protected null|string|DummyBackedEnum|RouteParameterReference $guard = null)

@@ -8,7 +8,7 @@ use Illuminate\Validation\Rules\In as BaseIn;
 use Spatie\LaravelData\Support\Validation\References\RouteParameterReference;
 use Spatie\LaravelData\Support\Validation\ValidationPath;
 
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
+#[Attribute(Attribute::TARGET_PROPERTY)]
 class In extends ObjectValidationAttribute
 {
     protected BaseIn $rule;

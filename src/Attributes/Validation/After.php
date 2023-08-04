@@ -6,7 +6,7 @@ use Attribute;
 use DateTimeInterface;
 use Spatie\LaravelData\Support\Validation\References\FieldReference;
 
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
+#[Attribute(Attribute::TARGET_PROPERTY)]
 class After extends StringValidationAttribute
 {
     public function __construct(protected string|DateTimeInterface|FieldReference $date)

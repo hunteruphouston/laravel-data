@@ -6,7 +6,7 @@ use Attribute;
 use Illuminate\Support\Arr;
 use Spatie\LaravelData\Support\Validation\References\RouteParameterReference;
 
-#[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
+#[Attribute(Attribute::TARGET_PROPERTY)]
 class StartsWith extends StringValidationAttribute
 {
     protected string|array $values;
