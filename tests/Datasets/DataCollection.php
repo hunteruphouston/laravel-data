@@ -1,19 +1,18 @@
 <?php
 
-use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
 
 dataset('array-access-collections', function () {
     yield "array" => [
-        fn () => SimpleData::collect([
+        fn () => SimpleData::collection([
             'A', 'B', SimpleData::from('C'), SimpleData::from('D'),
-        ], DataCollection::class),
+        ]),
     ];
 
     yield "collection" => [
-        fn () => SimpleData::collect([
+        fn () => SimpleData::collection([
             'A', 'B', SimpleData::from('C'), SimpleData::from('D'),
-        ], DataCollection::class),
+        ]),
     ];
 });
 

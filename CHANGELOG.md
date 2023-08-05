@@ -2,17 +2,12 @@
 
 All notable changes to `laravel-data` will be documented in this file.
 
-## 4.0.0
+## 3.7.1 - 2023-08-04
 
-- Allow arrays, Collections, Paginators, ... to be used as DataCollections
-- Add support for magically creating data collections
-- Rewritten transformation system with respect to includeable properties
-- Addition of collect method
-- Removal of collection method
-- Add support for using Laravel Model attributes as data properties
-- Add support for class defined defaults
-- Allow creating data objects using `from` without parameters
-- Add support for a Dto and Resource object
+- fix target namespace when creating files with Laravel Idea (#497)
+- allow collection to be created passing null (#507)
+- add Ulid validation rule (#510)   
+  -add TARGET_PARAMETER to Attribute for improved Validation (#523)
 
 ## 3.7.0 - 2023-07-05
 
