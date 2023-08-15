@@ -101,18 +101,11 @@ class DataValidationRulesResolver
         ValidationPath $propertyPath,
         DataRules $dataRules,
     ): void {
-        $isOptionalAndEmpty = $dataProperty->type->isOptional && Arr::has($fullPayload, $propertyPath->get()) === false;
-        $isNullableAndEmpty = $dataProperty->type->isNullable && Arr::get($fullPayload, $propertyPath->get()) === null;
+        if ($dataProperty->type->isOptional && Arr::has($fullPayload, $propertyPath->get()) === false) {
+            return;
+        }
 
-        if ($isOptionalAndEmpty || $isNullableAndEmpty) {
-            $this->resolveToplevelRules(
-                $dataProperty,
-                $fullPayload,
-                $path,
-                $propertyPath,
-                $dataRules
-            );
-
+        if ($dataProperty->type->isNullable && Arr::get($fullPayload, $propertyPath->get()) === null) {
             return;
         }
 
@@ -146,13 +139,14 @@ class DataValidationRulesResolver
         ValidationPath $propertyPath,
         DataRules $dataRules,
     ): void {
-        $this->resolveToplevelRules(
+        $toplevelRules = $this->inferRulesForDataProperty(
             $dataProperty,
+            PropertyRules::create(ArrayType::create()),
             $fullPayload,
             $path,
-            $propertyPath,
-            $dataRules
         );
+
+        $dataRules->add($propertyPath, $toplevelRules);
 
         $this->execute(
             $dataProperty->type->dataClass,
@@ -169,14 +163,14 @@ class DataValidationRulesResolver
         ValidationPath $propertyPath,
         DataRules $dataRules,
     ): void {
-        $this->resolveToplevelRules(
+        $toplevelRules = $this->inferRulesForDataProperty(
             $dataProperty,
+            PropertyRules::create(Present::create(), ArrayType::create()),
             $fullPayload,
             $path,
-            $propertyPath,
-            $dataRules,
-            shouldBePresent: true
         );
+
+        $dataRules->add($propertyPath, $toplevelRules);
 
         $dataRules->addCollection($propertyPath, Rule::forEach(function (mixed $value, mixed $attribute) use ($fullPayload, $dataProperty) {
             if (! is_array($value)) {
@@ -195,33 +189,6 @@ class DataValidationRulesResolver
             )->all();
         }));
     }
-
-    protected function resolveToplevelRules(
-        DataProperty $dataProperty,
-        array $fullPayload,
-        ValidationPath $path,
-        ValidationPath $propertyPath,
-        DataRules $dataRules,
-        bool $shouldBePresent = false
-    ): void {
-        $rules = [];
-
-        if ($shouldBePresent) {
-            $rules[] = Present::create();
-        }
-
-        $rules[] = ArrayType::create();
-
-        $toplevelRules = $this->inferRulesForDataProperty(
-            $dataProperty,
-            PropertyRules::create(...$rules),
-            $fullPayload,
-            $path,
-        );
-
-        $dataRules->add($propertyPath, $toplevelRules);
-    }
-
 
     protected function resolveOverwrittenRules(
         DataClass $class,
