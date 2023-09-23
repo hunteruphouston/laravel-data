@@ -3,13 +3,14 @@
 namespace Spatie\LaravelData\Tests\Fakes\Casts;
 
 use Spatie\LaravelData\Casts\Cast;
+use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Support\DataProperty;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
 
 class ConfidentialDataCollectionCast implements Cast
 {
-    public function cast(DataProperty $property, mixed $value, array $context): array
+    public function cast(DataProperty $property, mixed $value, array $context): DataCollection
     {
-        return array_map(fn () => SimpleData::from('CONFIDENTIAL'), $value);
+        return SimpleData::collection(array_map(fn () => SimpleData::from('CONFIDENTIAL'), $value));
     }
 }
