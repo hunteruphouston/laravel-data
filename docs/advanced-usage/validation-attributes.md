@@ -530,15 +530,6 @@ public int $closure;
 public int $closure; 
 ```
 
-### MacAddress
-
-[Docs](https://laravel.com/docs/9.x/validation#rule-mac)
-
-```php
-#[MacAddress]
-public string $closure; 
-```
-
 ### Max
 
 [Docs](https://laravel.com/docs/9.x/validation#rule-max)
@@ -801,6 +792,21 @@ public ?string $closure;
 
 #[RequiredWithoutAll('other_field', 'another_field')]
 public ?string $closure; 
+```
+
+### RequiredArrayKeys
+
+[Docs](https://laravel.com/docs/9.x/validation#rule-required-array-keys)
+
+```php
+#[RequiredArrayKeys('a')]
+public array $closure;
+
+#[RequiredArrayKeys(['a', 'b'])]
+public array $closure;
+
+#[RequiredArrayKeys('a', 'b')]
+public array $closure;
 ```
 
 ### Rule
