@@ -31,8 +31,6 @@ use Spatie\LaravelData\Attributes\Validation\Digits;
 use Spatie\LaravelData\Attributes\Validation\DigitsBetween;
 use Spatie\LaravelData\Attributes\Validation\Dimensions;
 use Spatie\LaravelData\Attributes\Validation\Distinct;
-use Spatie\LaravelData\Attributes\Validation\DoesntEndWith;
-use Spatie\LaravelData\Attributes\Validation\DoesntStartWith;
 use Spatie\LaravelData\Attributes\Validation\Email;
 use Spatie\LaravelData\Attributes\Validation\EndsWith;
 use Spatie\LaravelData\Attributes\Validation\Enum;
@@ -55,9 +53,11 @@ use Spatie\LaravelData\Attributes\Validation\Json;
 use Spatie\LaravelData\Attributes\Validation\LessThan;
 use Spatie\LaravelData\Attributes\Validation\LessThanOrEqualTo;
 use Spatie\LaravelData\Attributes\Validation\Max;
+use Spatie\LaravelData\Attributes\Validation\MaxDigits;
 use Spatie\LaravelData\Attributes\Validation\Mimes;
 use Spatie\LaravelData\Attributes\Validation\MimeTypes;
 use Spatie\LaravelData\Attributes\Validation\Min;
+use Spatie\LaravelData\Attributes\Validation\MinDigits;
 use Spatie\LaravelData\Attributes\Validation\MultipleOf;
 use Spatie\LaravelData\Attributes\Validation\NotIn;
 use Spatie\LaravelData\Attributes\Validation\NotRegex;
@@ -117,8 +117,6 @@ dataset('attributes', function () {
     yield from dateEqualsAttributes();
     yield from dimensionsAttributes();
     yield from distinctAttributes();
-    yield from doesntEndWithAttributes();
-    yield from doesntStartWithAttributes();
     yield from emailAttributes();
     yield from endsWithAttributes();
     yield from existsAttributes();
@@ -298,8 +296,18 @@ dataset('attributes', function () {
     );
 
     yield fixature(
+        attribute: new MaxDigits(10),
+        expected: 'max_digits:10',
+    );
+
+    yield fixature(
         attribute: new Min(10),
         expected: 'min:10',
+    );
+
+    yield fixature(
+        attribute: new MinDigits(10),
+        expected: 'min_digits:10',
     );
 
     yield fixature(
@@ -587,42 +595,6 @@ function distinctAttributes(): Generator
         attribute: new Distinct('fake'),
         expected: '',
         exception: CannotBuildValidationRule::class
-    );
-}
-
-function doesntEndWithAttributes(): Generator
-{
-    yield fixature(
-        attribute: new DoesntEndWith('x'),
-        expected: 'doesnt_end_with:x',
-    );
-
-    yield fixature(
-        attribute: new DoesntEndWith(['x', 'y']),
-        expected: 'doesnt_end_with:x,y',
-    );
-
-    yield fixature(
-        attribute: new DoesntEndWith('x', 'y'),
-        expected: 'doesnt_end_with:x,y',
-    );
-}
-
-function doesntStartWithAttributes(): Generator
-{
-    yield fixature(
-        attribute: new DoesntStartWith('x'),
-        expected: 'doesnt_start_with:x',
-    );
-
-    yield fixature(
-        attribute: new DoesntStartWith(['x', 'y']),
-        expected: 'doesnt_start_with:x,y',
-    );
-
-    yield fixature(
-        attribute: new DoesntStartWith('x', 'y'),
-        expected: 'doesnt_start_with:x,y',
     );
 }
 

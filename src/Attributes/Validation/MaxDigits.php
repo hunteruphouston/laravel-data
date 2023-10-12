@@ -3,26 +3,22 @@
 namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
-use Illuminate\Support\Arr;
 use Spatie\LaravelData\Support\Validation\References\RouteParameterReference;
 
 #[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
-class DoesntEndWith extends StringValidationAttribute
+class MaxDigits extends StringValidationAttribute
 {
-    protected string|array $values;
-
-    public function __construct(string|array|RouteParameterReference ...$values)
+    public function __construct(protected int|RouteParameterReference $value)
     {
-        $this->values = Arr::flatten($values);
     }
 
     public static function keyword(): string
     {
-        return 'doesnt_end_with';
+        return 'max_digits';
     }
 
     public function parameters(): array
     {
-        return [$this->values];
+        return [$this->value];
     }
 }

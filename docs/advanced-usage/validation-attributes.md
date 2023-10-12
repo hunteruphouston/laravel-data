@@ -305,36 +305,6 @@ public string $closure;
 public string $closure;  
 ```
 
-### DoesntEndWith
-
-[Docs](https://laravel.com/docs/9.x/validation#rule-doesnt-end-with)
-
-```php
-#[DoesntEndWith('a')]
-public string $closure;
-
-#[DoesntEndWith(['a', 'b'])]
-public string $closure;
-
-#[DoesntEndWith('a', 'b')]
-public string $closure;
-```
-
-### DoesntStartWith
-
-[Docs](https://laravel.com/docs/9.x/validation#rule-doesnt-start-with)
-
-```php
-#[DoesntStartWith('a')]
-public string $closure;
-
-#[DoesntStartWith(['a', 'b'])]
-public string $closure;
-
-#[DoesntStartWith('a', 'b')]
-public string $closure;
-```
-
 ### Email
 
 [Docs](https://laravel.com/docs/9.x/validation#rule-email)
@@ -569,6 +539,15 @@ public int $closure;
 public int $closure; 
 ```
 
+### MaxDigits
+
+[Docs](https://laravel.com/docs/9.x/validation#rule-max-digits)
+
+```php
+#[MaxDigits(10)]
+public int $closure; 
+```
+
 ### MimeTypes
 
 [Docs](https://laravel.com/docs/9.x/validation#rule-mimetypes)
@@ -605,6 +584,15 @@ public UploadedFile $closure;
 
 ```php
 #[Min(20)]
+public int $closure; 
+```
+
+### MinDigits
+
+[Docs](https://laravel.com/docs/9.x/validation#rule-min-digits)
+
+```php
+#[MinDigits(2)]
 public int $closure; 
 ```
 
