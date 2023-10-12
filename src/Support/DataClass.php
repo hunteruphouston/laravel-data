@@ -49,7 +49,9 @@ class DataClass
 
     public static function create(ReflectionClass $class): self
     {
-        $attributes = static::resolveAttributes($class);
+        $attributes = collect($class->getAttributes())
+            ->filter(fn (ReflectionAttribute $reflectionAttribute) => class_exists($reflectionAttribute->getName()))
+            ->map(fn (ReflectionAttribute $reflectionAttribute) => $reflectionAttribute->newInstance());
 
         $methods = collect($class->getMethods());
 
@@ -77,22 +79,6 @@ class DataClass
             attributes: $attributes,
             outputNameMapping: new CachedLazy(fn () => self::resolveOutputNameMapping($properties)),
         );
-    }
-
-    protected static function resolveAttributes(
-        ReflectionClass $class
-    ): Collection {
-        $attributes = collect($class->getAttributes())
-            ->filter(fn (ReflectionAttribute $reflectionAttribute) => class_exists($reflectionAttribute->getName()))
-            ->map(fn (ReflectionAttribute $reflectionAttribute) => $reflectionAttribute->newInstance());
-
-        $parent = $class->getParentClass();
-
-        if ($parent !== false) {
-            $attributes = $attributes->merge(static::resolveAttributes($parent));
-        }
-
-        return $attributes;
     }
 
     protected static function resolveMethods(
