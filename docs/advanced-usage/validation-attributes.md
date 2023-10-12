@@ -530,21 +530,21 @@ public int $closure;
 public int $closure; 
 ```
 
+### Lowercase
+
+[Docs](https://laravel.com/docs/9.x/validation#rule-lowercase)
+
+```php
+#[Lowercase]
+public string $closure; 
+```
+
 ### Max
 
 [Docs](https://laravel.com/docs/9.x/validation#rule-max)
 
 ```php
 #[Max(20)]
-public int $closure; 
-```
-
-### MaxDigits
-
-[Docs](https://laravel.com/docs/9.x/validation#rule-max-digits)
-
-```php
-#[MaxDigits(10)]
 public int $closure; 
 ```
 
@@ -584,15 +584,6 @@ public UploadedFile $closure;
 
 ```php
 #[Min(20)]
-public int $closure; 
-```
-
-### MinDigits
-
-[Docs](https://laravel.com/docs/9.x/validation#rule-min-digits)
-
-```php
-#[MinDigits(2)]
 public int $closure; 
 ```
 
@@ -904,6 +895,15 @@ public string $closure;
 
 #[Unique('users', ignore: 5)]
 public string $closure;
+```
+
+### Uppercase
+
+[Docs](https://laravel.com/docs/9.x/validation#rule-uppercase)
+
+```php
+#[Uppercase]
+public string $closure; 
 ```
 
 ### Url
