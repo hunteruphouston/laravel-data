@@ -283,7 +283,7 @@ class SongController
     {
         $data = $request->getData();
     
-        $song = Song::create($data->toArray());
+        $song = Song::create($data);
         
         return $data;
     }
