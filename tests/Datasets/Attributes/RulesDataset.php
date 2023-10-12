@@ -31,12 +31,13 @@ use Spatie\LaravelData\Attributes\Validation\Digits;
 use Spatie\LaravelData\Attributes\Validation\DigitsBetween;
 use Spatie\LaravelData\Attributes\Validation\Dimensions;
 use Spatie\LaravelData\Attributes\Validation\Distinct;
+use Spatie\LaravelData\Attributes\Validation\DoesntEndWith;
+use Spatie\LaravelData\Attributes\Validation\DoesntStartWith;
 use Spatie\LaravelData\Attributes\Validation\Email;
 use Spatie\LaravelData\Attributes\Validation\EndsWith;
 use Spatie\LaravelData\Attributes\Validation\Enum;
 use Spatie\LaravelData\Attributes\Validation\ExcludeIf;
 use Spatie\LaravelData\Attributes\Validation\ExcludeUnless;
-use Spatie\LaravelData\Attributes\Validation\ExcludeWith;
 use Spatie\LaravelData\Attributes\Validation\ExcludeWithout;
 use Spatie\LaravelData\Attributes\Validation\Exists;
 use Spatie\LaravelData\Attributes\Validation\File;
@@ -116,6 +117,8 @@ dataset('attributes', function () {
     yield from dateEqualsAttributes();
     yield from dimensionsAttributes();
     yield from distinctAttributes();
+    yield from doesntEndWithAttributes();
+    yield from doesntStartWithAttributes();
     yield from emailAttributes();
     yield from endsWithAttributes();
     yield from existsAttributes();
@@ -217,11 +220,6 @@ dataset('attributes', function () {
     yield fixature(
         attribute: new ExcludeUnless('field', 42),
         expected: 'exclude_unless:field,42',
-    );
-
-    yield fixature(
-        attribute: new ExcludeWith('field'),
-        expected: 'exclude_with:field',
     );
 
     yield fixature(
@@ -589,6 +587,42 @@ function distinctAttributes(): Generator
         attribute: new Distinct('fake'),
         expected: '',
         exception: CannotBuildValidationRule::class
+    );
+}
+
+function doesntEndWithAttributes(): Generator
+{
+    yield fixature(
+        attribute: new DoesntEndWith('x'),
+        expected: 'doesnt_end_with:x',
+    );
+
+    yield fixature(
+        attribute: new DoesntEndWith(['x', 'y']),
+        expected: 'doesnt_end_with:x,y',
+    );
+
+    yield fixature(
+        attribute: new DoesntEndWith('x', 'y'),
+        expected: 'doesnt_end_with:x,y',
+    );
+}
+
+function doesntStartWithAttributes(): Generator
+{
+    yield fixature(
+        attribute: new DoesntStartWith('x'),
+        expected: 'doesnt_start_with:x',
+    );
+
+    yield fixature(
+        attribute: new DoesntStartWith(['x', 'y']),
+        expected: 'doesnt_start_with:x,y',
+    );
+
+    yield fixature(
+        attribute: new DoesntStartWith('x', 'y'),
+        expected: 'doesnt_start_with:x,y',
     );
 }
 
