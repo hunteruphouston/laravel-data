@@ -7,7 +7,6 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Spatie\LaravelData\Attributes\Validation\ArrayType;
 use Spatie\LaravelData\Attributes\Validation\Present;
-use Spatie\LaravelData\Enums\DataTypeKind;
 use Spatie\LaravelData\Support\DataClass;
 use Spatie\LaravelData\Support\DataConfig;
 use Spatie\LaravelData\Support\DataProperty;
@@ -46,7 +45,7 @@ class DataValidationRulesResolver
                 continue;
             }
 
-            if ($dataProperty->type->kind !== DataTypeKind::Default) {
+            if ($dataProperty->type->isDataObject || $dataProperty->type->isDataCollectable) {
                 $this->resolveDataSpecificRules(
                     $dataProperty,
                     $fullPayload,
@@ -103,7 +102,7 @@ class DataValidationRulesResolver
         DataRules $dataRules,
     ): void {
         $isOptionalAndEmpty = $dataProperty->type->isOptional && Arr::has($fullPayload, $propertyPath->get()) === false;
-        $isNullableAndEmpty = $dataProperty->type->isNullable() && Arr::get($fullPayload, $propertyPath->get()) === null;
+        $isNullableAndEmpty = $dataProperty->type->isNullable && Arr::get($fullPayload, $propertyPath->get()) === null;
 
         if ($isOptionalAndEmpty || $isNullableAndEmpty) {
             $this->resolveToplevelRules(
@@ -117,7 +116,7 @@ class DataValidationRulesResolver
             return;
         }
 
-        if ($dataProperty->type->kind->isDataObject()) {
+        if ($dataProperty->type->isDataObject) {
             $this->resolveDataObjectSpecificRules(
                 $dataProperty,
                 $fullPayload,
@@ -129,7 +128,7 @@ class DataValidationRulesResolver
             return;
         }
 
-        if ($dataProperty->type->kind->isDataCollectable()) {
+        if ($dataProperty->type->isDataCollectable) {
             $this->resolveDataCollectionSpecificRules(
                 $dataProperty,
                 $fullPayload,
