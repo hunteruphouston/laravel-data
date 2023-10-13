@@ -2,7 +2,6 @@
 
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
-use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Lazy;
 use Spatie\LaravelData\Resolvers\PartialsTreeFromRequestResolver;
 use Spatie\LaravelData\Support\TreeNodes\AllTreeNode;
@@ -32,7 +31,7 @@ it('will correctly reduce a tree based upon allowed includes', function (
     $data = new class (
         'Hello',
         LazyData::from('Hello'),
-        LazyData::collection(['Hello', 'World'])
+        LazyData::collect(['Hello', 'World'])
     ) extends Data {
         public static ?array $allowedIncludes;
 
@@ -40,7 +39,7 @@ it('will correctly reduce a tree based upon allowed includes', function (
             public string $property,
             public LazyData $nested,
             #[DataCollectionOf(LazyData::class)]
-            public DataCollection $collection,
+            public array $collection,
         ) {
         }
 

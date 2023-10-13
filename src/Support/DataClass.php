@@ -10,6 +10,7 @@ use ReflectionParameter;
 use ReflectionProperty;
 use Spatie\LaravelData\Contracts\AppendableData;
 use Spatie\LaravelData\Contracts\DataObject;
+use Spatie\LaravelData\Contracts\DefaultableData;
 use Spatie\LaravelData\Contracts\IncludeableData;
 use Spatie\LaravelData\Contracts\ResponsableData;
 use Spatie\LaravelData\Contracts\TransformableData;
@@ -17,6 +18,7 @@ use Spatie\LaravelData\Contracts\ValidateableData;
 use Spatie\LaravelData\Contracts\WrappableData;
 use Spatie\LaravelData\Mappers\ProvidedNameMapper;
 use Spatie\LaravelData\Resolvers\NameMappersResolver;
+use Spatie\LaravelData\Support\Annotations\DataCollectableAnnotationReader;
 use Spatie\LaravelData\Support\Lazy\CachedLazy;
 use Spatie\LaravelData\Support\NameMapping\DataClassNameMapping;
 
@@ -25,7 +27,8 @@ use Spatie\LaravelData\Support\NameMapping\DataClassNameMapping;
  * @property  Collection<string, DataProperty> $properties
  * @property  Collection<string, DataMethod> $methods
  * @property  Collection<string, object> $attributes
- * @property CachedLazy<DataClassNameMapping> $outputNameMapping
+ * @property  array<string, \Spatie\LaravelData\Support\Annotations\DataCollectableAnnotation> $dataCollectablePropertyAnnotations
+ * @property  CachedLazy<DataClassNameMapping> $outputNameMapping
  */
 class DataClass
 {
@@ -41,26 +44,36 @@ class DataClass
         public readonly bool $responsable,
         public readonly bool $transformable,
         public readonly bool $validateable,
+        public readonly bool $defaultable,
         public readonly bool $wrappable,
         public readonly Collection $attributes,
+        public readonly array $dataCollectablePropertyAnnotations,
         public readonly CachedLazy $outputNameMapping,
     ) {
     }
 
     public static function create(ReflectionClass $class): self
     {
-        $attributes = collect($class->getAttributes())
-            ->filter(fn (ReflectionAttribute $reflectionAttribute) => class_exists($reflectionAttribute->getName()))
-            ->map(fn (ReflectionAttribute $reflectionAttribute) => $reflectionAttribute->newInstance());
+        $attributes = static::resolveAttributes($class);
 
         $methods = collect($class->getMethods());
 
         $constructor = $methods->first(fn (ReflectionMethod $method) => $method->isConstructor());
 
+        $dataCollectablePropertyAnnotations = DataCollectableAnnotationReader::create()->getForClass($class);
+
+        if($constructor) {
+            $dataCollectablePropertyAnnotations = array_merge(
+                $dataCollectablePropertyAnnotations,
+                DataCollectableAnnotationReader::create()->getForMethod($constructor)
+            );
+        }
+
         $properties = self::resolveProperties(
             $class,
             $constructor,
-            NameMappersResolver::create(ignoredMappers: [ProvidedNameMapper::class])->execute($attributes)
+            NameMappersResolver::create(ignoredMappers: [ProvidedNameMapper::class])->execute($attributes),
+            $dataCollectablePropertyAnnotations,
         );
 
         return new self(
@@ -75,17 +88,36 @@ class DataClass
             responsable: $class->implementsInterface(ResponsableData::class),
             transformable: $class->implementsInterface(TransformableData::class),
             validateable: $class->implementsInterface(ValidateableData::class),
+            defaultable: $class->implementsInterface(DefaultableData::class),
             wrappable: $class->implementsInterface(WrappableData::class),
             attributes: $attributes,
+            dataCollectablePropertyAnnotations: $dataCollectablePropertyAnnotations,
             outputNameMapping: new CachedLazy(fn () => self::resolveOutputNameMapping($properties)),
         );
+    }
+
+    protected static function resolveAttributes(
+        ReflectionClass $class
+    ): Collection {
+        $attributes = collect($class->getAttributes())
+            ->filter(fn (ReflectionAttribute $reflectionAttribute) => class_exists($reflectionAttribute->getName()))
+            ->map(fn (ReflectionAttribute $reflectionAttribute) => $reflectionAttribute->newInstance());
+
+        $parent = $class->getParentClass();
+
+        if ($parent !== false) {
+            $attributes = $attributes->merge(static::resolveAttributes($parent));
+        }
+
+        return $attributes;
     }
 
     protected static function resolveMethods(
         ReflectionClass $reflectionClass,
     ): Collection {
         return collect($reflectionClass->getMethods())
-            ->filter(fn (ReflectionMethod $method) => str_starts_with($method->name, 'from'))
+            ->filter(fn (ReflectionMethod $method) => str_starts_with($method->name, 'from') || str_starts_with($method->name, 'collect'))
+            ->reject(fn (ReflectionMethod $method) => in_array($method->name, ['from', 'collect', 'collection']))
             ->mapWithKeys(
                 fn (ReflectionMethod $method) => [$method->name => DataMethod::create($method)],
             );
@@ -95,6 +127,7 @@ class DataClass
         ReflectionClass $class,
         ?ReflectionMethod $constructorMethod,
         array $mappers,
+        array $dataCollectablePropertyAnnotations,
     ): Collection {
         $defaultValues = self::resolveDefaultValues($class, $constructorMethod);
 
@@ -108,6 +141,7 @@ class DataClass
                     $defaultValues[$property->getName()] ?? null,
                     $mappers['inputNameMapper'],
                     $mappers['outputNameMapper'],
+                    $dataCollectablePropertyAnnotations[$property->getName()] ?? null,
                 ),
             ]);
     }
@@ -140,7 +174,7 @@ class DataClass
         $mappedDataObjects = [];
 
         $properties->each(function (DataProperty $dataProperty) use (&$mapped, &$mappedDataObjects) {
-            if ($dataProperty->type->isDataObject || $dataProperty->type->isDataCollectable) {
+            if ($dataProperty->type->kind->isDataObject() || $dataProperty->type->kind->isDataCollectable()) {
                 $mappedDataObjects[$dataProperty->name] = $dataProperty->type->dataClass;
             }
 
