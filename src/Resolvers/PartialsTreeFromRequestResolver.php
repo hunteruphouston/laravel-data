@@ -5,11 +5,10 @@ namespace Spatie\LaravelData\Resolvers;
 use Illuminate\Http\Request;
 use Spatie\LaravelData\Contracts\BaseData;
 use Spatie\LaravelData\Contracts\BaseDataCollectable;
-use Spatie\LaravelData\Contracts\IncludeableData;
 use Spatie\LaravelData\Support\AllowedPartialsParser;
 use Spatie\LaravelData\Support\DataConfig;
 use Spatie\LaravelData\Support\PartialsParser;
-use Spatie\LaravelData\Support\PartialTrees;
+use Spatie\LaravelData\Support\Transformation\PartialTransformationContext;
 use TypeError;
 
 class PartialsTreeFromRequestResolver
@@ -22,32 +21,32 @@ class PartialsTreeFromRequestResolver
     }
 
     public function execute(
-        IncludeableData $data,
+        BaseData|BaseDataCollectable $data,
         Request $request,
-    ): PartialTrees {
-        $dataClass = match (true) {
+    ): PartialTransformationContext {
+        $dataClass = $this->dataConfig->getDataClass(match (true) {
             $data instanceof BaseData => $data::class,
             $data instanceof BaseDataCollectable => $data->getDataClass(),
             default => throw new TypeError('Invalid type of data')
-        };
+        });
 
-        $dataClass = $this->dataConfig->getDataClass($dataClass);
+        $mapping = $dataClass->outputNameMapping->resolve();
 
         $requestedIncludesTree = $this->partialsParser->execute(
             $request->has('include') ? $this->arrayFromRequest($request, 'include') : [],
-            $dataClass->outputNameMapping
+            $mapping
         );
         $requestedExcludesTree = $this->partialsParser->execute(
             $request->has('exclude') ? $this->arrayFromRequest($request, 'exclude') : [],
-            $dataClass->outputNameMapping
+            $mapping
         );
         $requestedOnlyTree = $this->partialsParser->execute(
             $request->has('only') ? $this->arrayFromRequest($request, 'only') : [],
-            $dataClass->outputNameMapping
+            $mapping
         );
         $requestedExceptTree = $this->partialsParser->execute(
             $request->has('except') ? $this->arrayFromRequest($request, 'except') : [],
-            $dataClass->outputNameMapping
+            $mapping
         );
 
         $allowedRequestIncludesTree = $this->allowedPartialsParser->execute('allowedRequestIncludes', $dataClass);
@@ -55,13 +54,11 @@ class PartialsTreeFromRequestResolver
         $allowedRequestOnlyTree = $this->allowedPartialsParser->execute('allowedRequestOnly', $dataClass);
         $allowedRequestExceptTree = $this->allowedPartialsParser->execute('allowedRequestExcept', $dataClass);
 
-        $partialTrees = $data->getPartialTrees();
-
-        return new PartialTrees(
-            $partialTrees->lazyIncluded->merge($requestedIncludesTree->intersect($allowedRequestIncludesTree)),
-            $partialTrees->lazyExcluded->merge($requestedExcludesTree->intersect($allowedRequestExcludesTree)),
-            $partialTrees->only->merge($requestedOnlyTree->intersect($allowedRequestOnlyTree)),
-            $partialTrees->except->merge($requestedExceptTree->intersect($allowedRequestExceptTree))
+        return new PartialTransformationContext(
+            $requestedIncludesTree->intersect($allowedRequestIncludesTree),
+            $requestedExcludesTree->intersect($allowedRequestExcludesTree),
+            $requestedOnlyTree->intersect($allowedRequestOnlyTree),
+            $requestedExceptTree->intersect($allowedRequestExceptTree)
         );
     }
 

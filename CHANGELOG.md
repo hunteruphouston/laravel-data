@@ -2,15 +2,17 @@
 
 All notable changes to `laravel-data` will be documented in this file.
 
-## 3.11.0 - 2023-12-21
+## 4.0.0
 
-- Add support for data structure caching #622
-
-## 3.10.1 - 2023-12-04
-
-- Make ValidationPath Stringable
-- Fix PHPStan
-- Improve performance when optional peoperty exists (#612)
+- Allow arrays, Collections, Paginators, ... to be used as DataCollections
+- Add support for magically creating data collections
+- Rewritten transformation system with respect to includeable properties
+- Addition of collect method
+- Removal of collection method
+- Add support for using Laravel Model attributes as data properties
+- Add support for class defined defaults
+- Allow creating data objects using `from` without parameters
+- Add support for a Dto and Resource object
 
 ## 3.10.0 - 2023-12-01
 

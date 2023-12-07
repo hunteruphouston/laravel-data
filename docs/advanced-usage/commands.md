@@ -1,6 +1,6 @@
 ---
 title: Commands
-weight: 16
+weight: 15
 ---
 
 ## make:data

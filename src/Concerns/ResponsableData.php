@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Spatie\LaravelData\Contracts\IncludeableData as IncludeableDataContract;
 use Spatie\LaravelData\Resolvers\PartialsTreeFromRequestResolver;
+use Spatie\LaravelData\Support\Transformation\PartialTransformationContext;
+use Spatie\LaravelData\Support\Transformation\TransformationContextFactory;
 use Spatie\LaravelData\Support\Wrapping\WrapExecutionType;
 
 trait ResponsableData
@@ -18,23 +20,24 @@ trait ResponsableData
      */
     public function toResponse($request)
     {
-        if ($this instanceof IncludeableDataContract) {
-            $partialTrees = resolve(PartialsTreeFromRequestResolver::class)->execute($this, $request);
+        $context = TransformationContextFactory::create()
+            ->wrapExecutionType(WrapExecutionType::Enabled)
+            ->get($this)
+            ->mergePartials(
+                PartialTransformationContext::create(
+                    $this,
+                    $this->getDataContext()->partialsDefinition
+                )
+            );
 
-            $this->withPartialTrees($partialTrees);
-        }
+        $context = $this instanceof IncludeableDataContract
+            ? $context->mergePartials(resolve(PartialsTreeFromRequestResolver::class)->execute($this, $request))
+            : $context;
 
         return new JsonResponse(
-            data: $this->transform(
-                wrapExecutionType: WrapExecutionType::Enabled,
-            ),
-            status: $this->calculateResponseStatus($request)
+            data: $this->transform($context),
+            status: $request->isMethod(Request::METHOD_POST) ? Response::HTTP_CREATED : Response::HTTP_OK,
         );
-    }
-
-    protected function calculateResponseStatus(Request $request): int
-    {
-        return $request->isMethod(Request::METHOD_POST) ? Response::HTTP_CREATED : Response::HTTP_OK;
     }
 
     public static function allowedRequestIncludes(): ?array

@@ -76,14 +76,15 @@ it('will populate defaults to properties when they exist ', function () {
 it('wont throw an error if a non existing attribute is used on a data class', function () {
     expect(PhpStormClassAttributeData::from(['property' => 'hello'])->property)->toEqual('hello')
         ->and(NonExistingAttributeData::from(['property' => 'hello'])->property)->toEqual('hello')
-        ->and(PhpStormClassAttributeData::from((object)['property' => 'hello'])->property)->toEqual('hello')
+        ->and(PhpStormClassAttributeData::from((object) ['property' => 'hello'])->property)->toEqual('hello')
         ->and(PhpStormClassAttributeData::from('{"property": "hello"}')->property)->toEqual('hello')
         ->and(ModelWithPhpStormAttributeData::from((new DummyModel())->fill(['id' => 1]))->id)->toEqual(1);
 });
 
 it('wont create an output name mapping for non mapped properties', function () {
     $mapping = DataClass::create(new ReflectionClass(SimpleData::class))
-        ->outputNameMapping;
+        ->outputNameMapping
+        ->resolve();
 
     expect($mapping)
         ->mapped->toBeEmpty()

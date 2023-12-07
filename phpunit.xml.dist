@@ -36,7 +36,4 @@
     <logging>
         <junit outputFile="build/report.junit.xml"/>
     </logging>
-    <php>
-        <env name="CACHE_DRIVER" value="array"/>
-    </php>
 </phpunit>

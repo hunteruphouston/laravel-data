@@ -2,9 +2,7 @@
 
 namespace Spatie\LaravelData\Support\Validation;
 
-use Stringable;
-
-class ValidationPath implements Stringable
+class ValidationPath
 {
     public function __construct(
         protected readonly ?string $path
@@ -36,10 +34,5 @@ class ValidationPath implements Stringable
     public function get(): ?string
     {
         return $this->path;
-    }
-
-    public function __toString()
-    {
-        return $this->get();
     }
 }

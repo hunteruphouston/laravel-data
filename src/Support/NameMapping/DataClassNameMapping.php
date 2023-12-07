@@ -31,6 +31,8 @@ class DataClassNameMapping
             return null;
         }
 
-        return $dataConfig->getDataClass($dataClass)->outputNameMapping;
+        $outputNameMapping = $dataConfig->getDataClass($dataClass)->outputNameMapping;
+
+        return $outputNameMapping->resolve();
     }
 }
