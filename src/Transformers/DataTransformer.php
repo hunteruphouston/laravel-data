@@ -69,8 +69,6 @@ class DataTransformer
 
         $payload = [];
 
-        $objVars = get_object_vars($data);
-
         foreach ($dataClass->properties as $property) {
             if ($property->hidden) {
                 continue;
@@ -78,7 +76,7 @@ class DataTransformer
 
             $name = $property->name;
 
-            if ($property->type->isOptional && ! array_key_exists($name, $objVars)) {
+            if ($property->type->isOptional && ! isset($data->{$name})) {
                 continue;
             }
 

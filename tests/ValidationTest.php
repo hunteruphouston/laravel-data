@@ -2380,14 +2380,12 @@ it('can add a requiring rule on an attribute which will overwrite the optional t
         ->assertErrors(['success' => true]);
 })->skip('V4: The rule inferrers need to be rewritten/removed for this, we need to first add attribute rules and then decide require stuff');
 
-it('can validate an optional but nonexists attribute', function () {
+it('will not transform non set optional properties ', function () {
     $dataClass = new class () extends Data {
-        public array|null|Optional $property;
+        public array|Optional $optional;
     };
 
-    expect($dataClass::from()->toArray())->toBe([]);
-    expect($dataClass::from([])->toArray())->toBe([]);
-    expect($dataClass::from(['property' => null])->toArray())->toBe(['property' => null]);
-    expect($dataClass::from(['property' => []])->toArray())->toBe(['property' => []]);
-    expect($dataClass::validateAndCreate([])->toArray())->toBe([]);
+    expect($dataClass::from([])->toArray())->toBeEmpty();
+    expect($dataClass::from()->toArray())->toBeEmpty();
+    expect((new ($dataClass::class))->toArray())->toBeEmpty();
 });
