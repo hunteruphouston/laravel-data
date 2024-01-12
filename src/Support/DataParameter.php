@@ -3,7 +3,6 @@
 namespace Spatie\LaravelData\Support;
 
 use ReflectionParameter;
-use Spatie\LaravelData\Support\Types\Type;
 
 class DataParameter
 {
@@ -12,13 +11,12 @@ class DataParameter
         public readonly bool $isPromoted,
         public readonly bool $hasDefaultValue,
         public readonly mixed $defaultValue,
-        public readonly Type $type,
+        public readonly DataType $type,
     ) {
     }
 
     public static function create(
-        ReflectionParameter $parameter,
-        string $class,
+        ReflectionParameter $parameter
     ): self {
         $hasDefaultValue = $parameter->isDefaultValueAvailable();
 
@@ -27,7 +25,7 @@ class DataParameter
             $parameter->isPromoted(),
             $hasDefaultValue,
             $hasDefaultValue ? $parameter->getDefaultValue() : null,
-            Type::forReflection($parameter->getType(), $class),
+            DataType::create($parameter),
         );
     }
 }

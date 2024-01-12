@@ -37,7 +37,7 @@
         "phpstan/extension-installer": "^1.1",
         "phpunit/phpunit": "^9.3",
         "spatie/invade": "^1.0",
-        "spatie/laravel-typescript-transformer": "^2.3",
+        "spatie/laravel-typescript-transformer": "^2.1.6",
         "spatie/pest-plugin-snapshots": "^1.1",
         "spatie/phpunit-snapshot-assertions": "^4.2",
         "spatie/test-time": "^1.2"
@@ -59,7 +59,7 @@
         "test-coverage" : "vendor/bin/pest --coverage-html coverage",
         "format" : "vendor/bin/php-cs-fixer fix --allow-risky=yes",
         "benchmark" : "vendor/bin/phpbench run  --report=default",
-        "benchmark-profiled" : "vendor/bin/phpbench "
+        "benchmark-profiled" : "vendor/bin/phpbench xdebug:profile"
     },
     "config" : {
         "sort-packages" : true,
