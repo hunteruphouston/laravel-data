@@ -26,7 +26,7 @@ class PostData extends Data
 
 Extending your data objects from the base `Data` object is the only requirement for using the package. We add the requirements for a post as public properties.
 
-The `PostStatus` is an native enum:
+The `PostStatus` is a native enum:
 
 ```php
 enum PostStatus: string
@@ -72,7 +72,7 @@ class Post extends Model
 
     protected $casts = [
         'status' => PostStatus::class,
-        'published_at' => 'datetime_immutable',
+        'published_at' => 'immutable_datetime',
     ];
 }
 ```
@@ -918,7 +918,7 @@ Which will result in this JSON:
 }
 ```
 
-Let's take this one step further. What if we want to only to include the title of each post? We can do this by making all the other properties within the post data object also lazy:
+Let's take this one step further. What if we want to only include the title of each post? We can do this by making all the other properties within the post data object also lazy:
 
 ```php
 class PostData extends Data
