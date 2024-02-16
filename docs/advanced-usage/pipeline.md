@@ -84,19 +84,18 @@ class SongMetadata
     ) {}
 }
 
-class SongData extends Data
+class Song extends Data
 {
     public function __construct(
         public string $title,
         public SongMetadata $metadata,
     ) {}
     
-    public static function prepareForPipeline(array $properties): array
+    public static function prepareForPipeline(Collection $properties) : Collection
     {
-        $collection = collect($properties);
-        $collection->put('metadata', $collection->only(['release_year', 'producer']));
-
-        return $collection->toArray();
+        $properties->put('metadata', $properties->only(['release_year', 'producer']));
+        
+        return $properties;
     }
 }
 ```
@@ -104,7 +103,7 @@ class SongData extends Data
 Now it is possible to create a data object as follows:
 
 ```php
-$songData = SongData::from([
+$song = Song::from([
     'title' => 'Never gonna give you up',
     'release_year' => '1987',
     'producer' => 'Stock Aitken Waterman',
@@ -116,7 +115,7 @@ $songData = SongData::from([
 Sometimes you want to send your payload first through a certain pipe without creating a whole new pipeline, this can be done as such:
 
 ```php
-class SongData extends Data
+class Song extends Data
 {
     public static function pipeline(): DataPipeline
     {
