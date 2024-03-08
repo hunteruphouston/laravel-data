@@ -90,12 +90,10 @@ test('a transformer will never handle a null value', function () {
 });
 
 it('can get the data object without transforming', function () {
-    $lazyData = new SimpleData('Lazy');
-
     $data = new class (
         $dataObject = new SimpleData('Test'),
         $dataCollection = new DataCollection(SimpleData::class, ['A', 'B']),
-        Lazy::create(fn () => $lazyData),
+        Lazy::create(fn () => new SimpleData('Lazy')),
         'Test',
         $transformable = new DateTime('16 may 1994')
     ) extends Data {
@@ -117,10 +115,10 @@ it('can get the data object without transforming', function () {
         'transformable' => $transformable,
     ]);
 
-    expect($data->include('lazy')->all())->toEqual([
+    expect($data->include('lazy')->all())->toMatchArray([
         'data' => $dataObject,
         'dataCollection' => $dataCollection,
-        'lazy' => $lazyData,
+        'lazy' => (new SimpleData('Lazy')),
         'string' => 'Test',
         'transformable' => $transformable,
     ]);

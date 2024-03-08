@@ -106,17 +106,7 @@ class TransformedDataCollectableResolver
         TransformationContext $nestedContext,
     ): Closure {
         return function (BaseData $data) use ($nestedContext) {
-            if (! $data instanceof TransformableData) {
-                return $data;
-            }
-
-            if ($nestedContext->transformValues === false && $nestedContext->hasPartials()) {
-                $data->getDataContext()->mergeTransformationContext($nestedContext);
-
-                return $data;
-            }
-
-            if ($nestedContext->transformValues === false) {
+            if (! $data instanceof TransformableData || ! $nestedContext->transformValues) {
                 return $data;
             }
 

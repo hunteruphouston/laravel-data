@@ -14,9 +14,9 @@ use Stringable;
 
 class Partial implements Stringable
 {
-    public int $segmentCount;
+    protected int $segmentCount;
 
-    public bool $endsInAll;
+    protected bool $endsInAll;
 
     /**
      * @param array<int, PartialSegment> $segments
