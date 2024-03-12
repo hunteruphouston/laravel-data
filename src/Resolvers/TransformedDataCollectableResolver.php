@@ -14,7 +14,6 @@ use Spatie\LaravelData\Contracts\WrappableData;
 use Spatie\LaravelData\CursorPaginatedDataCollection;
 use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\PaginatedDataCollection;
-use Spatie\LaravelData\Resolvers\Concerns\ChecksTransformationDepths;
 use Spatie\LaravelData\Support\DataConfig;
 use Spatie\LaravelData\Support\Transformation\TransformationContext;
 use Spatie\LaravelData\Support\Wrapping\Wrap;
@@ -23,8 +22,6 @@ use Spatie\LaravelData\Support\Wrapping\WrapType;
 
 class TransformedDataCollectableResolver
 {
-    use ChecksTransformationDepths;
-
     public function __construct(
         protected DataConfig $dataConfig
     ) {
@@ -34,10 +31,6 @@ class TransformedDataCollectableResolver
         iterable $items,
         TransformationContext $context,
     ): array {
-        if ($this->hasReachedMaxTransformationDepth($context)) {
-            return $this->handleMaxDepthReached($context);
-        }
-
         $wrap = $items instanceof WrappableData
             ? $items->getWrap()
             : new Wrap(WrapType::UseGlobal);
@@ -89,7 +82,7 @@ class TransformedDataCollectableResolver
         Wrap $wrap,
         TransformationContext $nestedContext,
     ): array {
-        $paginator = $paginator->through(fn (BaseData $data) => $this->transformationClosure($nestedContext)($data));
+        $items = array_map(fn (BaseData $data) => $this->transformationClosure($nestedContext)($data), $paginator->items());
 
         if ($nestedContext->transformValues === false) {
             return $paginator->all();
@@ -100,7 +93,7 @@ class TransformedDataCollectableResolver
         $wrapKey = $wrap->getKey() ?? 'data';
 
         return [
-            $wrapKey => $paginated['data'],
+            $wrapKey => $items,
             'links' => $paginated['links'] ?? [],
             'meta' => Arr::except($paginated, [
                 'data',
