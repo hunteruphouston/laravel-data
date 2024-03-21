@@ -96,7 +96,7 @@ return [
         'enabled' => true,
         'directories' => [app_path('Data')],
         'cache' => [
-            'store' => env('CACHE_DRIVER', 'file'),
+            'store' => env('CACHE_STORE', 'file'),
             'prefix' => 'laravel-data',
             'duration' => null,
         ],
@@ -134,13 +134,6 @@ return [
      * empty array.
      */
     'throw_when_max_transformation_depth_reached' => true,
-
-    /**
-     * When trying to set a computed property value, the package will throw an exception.
-     * You can disable this behaviour by setting this option to false, which will then just
-     * ignore the value being passed into the computed property and recalculate it.
-     */
-    'throw_when_trying_to_set_computed_property_value' => true,
 
     /**
     * When using the `make:data` command, the package will use these settings to generate
