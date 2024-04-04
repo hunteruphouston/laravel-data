@@ -57,7 +57,6 @@ use Spatie\LaravelData\Attributes\Validation\IPv6;
 use Spatie\LaravelData\Attributes\Validation\Json;
 use Spatie\LaravelData\Attributes\Validation\LessThan;
 use Spatie\LaravelData\Attributes\Validation\LessThanOrEqualTo;
-use Spatie\LaravelData\Attributes\Validation\ListType;
 use Spatie\LaravelData\Attributes\Validation\Lowercase;
 use Spatie\LaravelData\Attributes\Validation\MacAddress;
 use Spatie\LaravelData\Attributes\Validation\Max;
@@ -125,7 +124,6 @@ dataset('attributes', function () {
     yield from betweenAttributes();
     yield from currentPasswordAttributes();
     yield from dateEqualsAttributes();
-    yield from dateFormatAttributes();
     yield from dimensionsAttributes();
     yield from distinctAttributes();
     yield from doesntEndWithAttributes();
@@ -195,6 +193,11 @@ dataset('attributes', function () {
     yield fixature(
         attribute: new Date(),
         expected: 'date',
+    );
+
+    yield fixature(
+        attribute: new DateFormat('Y-m-d'),
+        expected: 'date_format:Y-m-d',
     );
 
     yield fixature(
@@ -309,11 +312,6 @@ dataset('attributes', function () {
     yield fixature(
         attribute: new LessThanOrEqualTo('field'),
         expected: 'lte:field',
-    );
-
-    yield fixature(
-        attribute: new ListType(),
-        expected: 'list',
     );
 
     yield fixature(
@@ -583,24 +581,6 @@ function dateEqualsAttributes(): Generator
     yield fixature(
         attribute: new DateEquals('2020-05-15 00:00:00'),
         expected: 'date_equals:2020-05-15 00:00:00',
-    );
-}
-
-function dateFormatAttributes(): Generator
-{
-    yield fixature(
-        attribute: new DateFormat('Y-m-d'),
-        expected: 'date_format:Y-m-d',
-    );
-
-    yield fixature(
-        attribute: new DateFormat(['Y-m-d', 'Y-m-d H:i:s']),
-        expected: 'date_format:Y-m-d,Y-m-d H:i:s',
-    );
-
-    yield fixature(
-        attribute: new DateFormat('Y-m-d', 'Y-m-d H:i:s'),
-        expected: 'date_format:Y-m-d,Y-m-d H:i:s',
     );
 }
 

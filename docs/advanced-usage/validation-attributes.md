@@ -192,7 +192,7 @@ public string $closure;
 
 ```php
 #[Date]
-public Carbon $date; 
+public Carbon $closure; 
 ```
 
 ## DateEquals
@@ -201,10 +201,10 @@ public Carbon $date;
 
 ```php
 #[DateEquals('tomorrow')]
-public Carbon $date; 
+public Carbon $closure; 
 
 #[DateEquals(Carbon::yesterday())]
-public Carbon $date; 
+public Carbon $closure; 
 ```
 
 ## DateFormat
@@ -213,10 +213,7 @@ public Carbon $date;
 
 ```php
 #[DateFormat('d-m-Y')]
-public Carbon $date;
-
-#[DateFormat(['Y-m-d', 'Y-m-d H:i:s'])]
-public Carbon $date;  
+public Carbon $closure; 
 ```
 
 ## Declined
@@ -564,15 +561,6 @@ public int $closure;
 ```php
 #[Lowercase]
 public string $closure; 
-```
-
-## List
-
-[Docs](https://laravel.com/docs/validation#rule-list)
-
-```php
-#[List]
-public array $array; 
 ```
 
 ## MacAddress

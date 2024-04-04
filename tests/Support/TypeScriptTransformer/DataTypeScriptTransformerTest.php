@@ -13,7 +13,6 @@ use Spatie\LaravelData\Optional;
 use Spatie\LaravelData\PaginatedDataCollection;
 use Spatie\LaravelData\Support\Lazy\ClosureLazy;
 use Spatie\LaravelData\Support\TypeScriptTransformer\DataTypeScriptTransformer;
-use Spatie\LaravelData\Tests\Fakes\DataWithMapper;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
 
 use function Spatie\Snapshots\assertMatchesSnapshot as baseAssertMatchesSnapshot;
@@ -160,7 +159,7 @@ it('uses the correct types for cursor paginated data collection of attributes', 
     assertMatchesSnapshot($transformer->transform($reflection, 'DataObject')->transformed);
 });
 
-it('outputs types with properties using their mapped name on a property', function () {
+it('outputs types with properties using their mapped name', function () {
     $config = TypeScriptTransformerConfig::create();
 
     $data = new class ('Good job Ruben', 'Hi Ruben') extends Data {
@@ -179,17 +178,6 @@ it('outputs types with properties using their mapped name on a property', functi
     expect($transformer->canTransform($reflection))->toBeTrue();
     assertMatchesSnapshot($transformer->transform($reflection, 'DataObject')->transformed);
 });
-
-it('outputs types with properties using their mapped name on a class', function () {
-    $config = TypeScriptTransformerConfig::create();
-
-    $transformer = new DataTypeScriptTransformer($config);
-    $reflection = new ReflectionClass(DataWithMapper::class);
-
-    expect($transformer->canTransform($reflection))->toBeTrue();
-    assertMatchesSnapshot($transformer->transform($reflection, 'DataObject')->transformed);
-});
-
 
 it('it respects a TypeScript property optional attribute', function () {
     $config = TypeScriptTransformerConfig::create();
@@ -229,9 +217,7 @@ it('it respects a TypeScript class optional attribute', function () {
             public string $name,
         ) {
         }
-    }
-
-    ;
+    };
 
     $transformer = new DataTypeScriptTransformer($config);
     $reflection = new ReflectionClass(DummyTypeScriptOptionalClass::class);
@@ -242,54 +228,6 @@ it('it respects a TypeScript class optional attribute', function () {
         {
         id?: number;
         name?: string;
-        }
-        TXT,
-        $transformer->transform($reflection, 'DataObject')->transformed
-    );
-});
-
-it('can transform a collection as a TypeScript record', function () {
-    $config = TypeScriptTransformerConfig::create();
-
-    $data = new class () extends Data {
-        /** @var \Spatie\LaravelData\Tests\Fakes\SimpleData[] */
-        public array $collectionAsArray;
-
-        /** @var array<string, \Spatie\LaravelData\Tests\Fakes\SimpleData> */
-        public array $collectionAsRecord;
-    };
-
-    $transformer = new DataTypeScriptTransformer($config);
-    $reflection = new ReflectionClass($data);
-
-    $this->assertTrue($transformer->canTransform($reflection));
-    $this->assertEquals(
-        <<<TXT
-        {
-        collectionAsArray: Array<{%Spatie\LaravelData\Tests\Fakes\SimpleData%}>;
-        collectionAsRecord: { [key: string]: {%Spatie\LaravelData\Tests\Fakes\SimpleData%} };
-        }
-        TXT,
-        $transformer->transform($reflection, 'DataObject')->transformed
-    );
-});
-
-it('will transform a collection with int key as an array', function () {
-    $config = TypeScriptTransformerConfig::create();
-
-    $data = new class () extends Data {
-        /** @var array<int, \Spatie\LaravelData\Tests\Fakes\SimpleData> */
-        public array $collection;
-    };
-
-    $transformer = new DataTypeScriptTransformer($config);
-    $reflection = new ReflectionClass($data);
-
-    $this->assertTrue($transformer->canTransform($reflection));
-    $this->assertEquals(
-        <<<TXT
-        {
-        collection: Array<{%Spatie\LaravelData\Tests\Fakes\SimpleData%}>;
         }
         TXT,
         $transformer->transform($reflection, 'DataObject')->transformed
