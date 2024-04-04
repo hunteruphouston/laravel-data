@@ -89,10 +89,8 @@ class TransformedDataCollectableResolver
         Wrap $wrap,
         TransformationContext $nestedContext,
     ): array {
-        $paginator = $paginator->through(fn (BaseData $data) => $this->transformationClosure($nestedContext)($data));
-
         if ($nestedContext->transformValues === false) {
-            return $paginator->all();
+            return $paginator->map(fn (BaseData $data) => $this->transformationClosure($nestedContext)($data))->all();
         }
 
         $paginated = $paginator->toArray();
@@ -100,7 +98,7 @@ class TransformedDataCollectableResolver
         $wrapKey = $wrap->getKey() ?? 'data';
 
         return [
-            $wrapKey => $paginated['data'],
+            $wrapKey => array_map(fn (BaseData $data) => $this->transformationClosure($nestedContext)($data), $paginator->items()),
             'links' => $paginated['links'] ?? [],
             'meta' => Arr::except($paginated, [
                 'data',
