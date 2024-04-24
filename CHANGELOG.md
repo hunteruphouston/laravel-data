@@ -2,6 +2,16 @@
 
 All notable changes to `laravel-data` will be documented in this file.
 
+## 3.12.0 - 2024-04-24
+
+### What's Changed
+
+* Backport cache fix to v3 by @jameshulse in https://github.com/spatie/laravel-data/pull/671
+* fix: adds environment variable to disable structure caching by @jaydublu2002 in https://github.com/spatie/laravel-data/pull/645
+* v3 support for Laravel 11 by @jameshulse in https://github.com/spatie/laravel-data/pull/739
+
+**Full Changelog**: https://github.com/spatie/laravel-data/compare/4.5.1...3.12.0
+
 ## 4.5.1 - 2024-04-10
 
 ### What's Changed
@@ -158,7 +168,7 @@ Laravel-data 4.0.0 was released 5 hours ago, time for an update!
 
 - Make ValidationPath Stringable
 - Fix PHPStan
-- Improve performance when optional property exists (#612)
+- Improve performance when optional peoperty exists (#612)
 
 ## 3.10.0 - 2023-12-01
 
