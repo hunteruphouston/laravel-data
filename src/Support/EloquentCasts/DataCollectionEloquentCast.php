@@ -9,18 +9,14 @@ use Spatie\LaravelData\Contracts\BaseDataCollectable;
 use Spatie\LaravelData\Contracts\TransformableData;
 use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\Exceptions\CannotCastData;
-use Spatie\LaravelData\Support\DataConfig;
 
 class DataCollectionEloquentCast implements CastsAttributes
 {
-    protected DataConfig $dataConfig;
-
     public function __construct(
         protected string $dataClass,
         protected string $dataCollectionClass = DataCollection::class,
         protected array $arguments = []
     ) {
-        $this->dataConfig = app(DataConfig::class);
     }
 
     public function get($model, string $key, $value, array $attributes): ?DataCollection
@@ -35,17 +31,10 @@ class DataCollectionEloquentCast implements CastsAttributes
 
         $data = json_decode($value, true, flags: JSON_THROW_ON_ERROR);
 
-        $dataClass = $this->dataConfig->getDataClass($this->dataClass);
-
-        $data = array_map(function (array $item) use ($dataClass) {
-            if ($dataClass->isAbstract && $dataClass->transformable) {
-                $morphedClass = $this->dataConfig->morphMap->getMorphedDataClass($item['type']) ?? $item['type'];
-
-                return $morphedClass::from($item['data']);
-            }
-
-            return ($this->dataClass)::from($item);
-        }, $data);
+        $data = array_map(
+            fn (array $item) => ($this->dataClass)::from($item),
+            $data
+        );
 
         return new ($this->dataCollectionClass)($this->dataClass, $data);
     }
@@ -68,34 +57,15 @@ class DataCollectionEloquentCast implements CastsAttributes
             throw CannotCastData::shouldBeArray($model::class, $key);
         }
 
-        $dataClass = $this->dataConfig->getDataClass($this->dataClass);
-
-        $data = array_map(function (array|BaseData $item) use ($dataClass) {
-            if ($dataClass->isAbstract && $item instanceof TransformableData) {
-                $class = get_class($item);
-
-                return [
-                    'type' => $this->dataConfig->morphMap->getDataClassAlias($class) ?? $class,
-                    'data' => json_decode(json: $item->toJson(), associative: true, flags: JSON_THROW_ON_ERROR),
-                ];
-            }
-
-            return is_array($item)
+        $data = array_map(
+            fn (array | BaseData $item) => is_array($item)
                 ? ($this->dataClass)::from($item)
-                : $item;
-        }, $value);
-
-        if ($dataClass->isAbstract) {
-            return json_encode($data);
-        }
+                : $item,
+            $value
+        );
 
         $dataCollection = new ($this->dataCollectionClass)($this->dataClass, $data);
 
         return $dataCollection->toJson();
-    }
-
-    protected function isAbstractClassCast(): bool
-    {
-        return $this->dataConfig->getDataClass($this->dataClass)->isAbstract;
     }
 }

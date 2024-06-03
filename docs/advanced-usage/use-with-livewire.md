@@ -104,12 +104,10 @@ requests the includes should be permanent.
 It is possible to query lazy nested data objects, it is however not possible to query lazy properties which are not a data:
 
 ```php
-use Spatie\LaravelData\Lazy;
-
-class LazySongData extends Data
+use Spatie\LaravelData\Lazy;class LazySongData extends Data
 {
     public function __construct(
-        public Lazy|ArtistData $artist,
+        public Lazy|ArristData $artist,
         public Lazy|string $title,
     ) {}    
 }

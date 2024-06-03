@@ -241,7 +241,7 @@ class AlbumData extends Data
     public function includeProperties(): array
     {
         return [
-            'songs' => $this->title === 'Together Forever',
+            'songs' => count($this->songs) > 0,
         ];
     }
 }
@@ -264,7 +264,7 @@ class AlbumData extends Data
     public function includeProperties(): array
     {
         return [
-            'songs.title' => $this->title === 'Together Forever',
+            'songs.title' => count($this->songs) > 0,
         ];
     }
 }

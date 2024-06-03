@@ -217,19 +217,19 @@ class TransformationContext implements Stringable
     public function __clone(): void
     {
         if ($this->includePartials !== null) {
-            $this->includePartials = $this->includePartials->manualClone();
+            $this->includePartials = clone $this->includePartials;
         }
 
         if ($this->excludePartials !== null) {
-            $this->excludePartials = $this->excludePartials->manualClone();
+            $this->excludePartials = clone $this->excludePartials;
         }
 
         if ($this->onlyPartials !== null) {
-            $this->onlyPartials = $this->onlyPartials->manualClone();
+            $this->onlyPartials = clone $this->onlyPartials;
         }
 
         if ($this->exceptPartials !== null) {
-            $this->exceptPartials = $this->exceptPartials->manualClone();
+            $this->exceptPartials = clone $this->exceptPartials;
         }
     }
 

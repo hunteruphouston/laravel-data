@@ -170,19 +170,19 @@ class DataIterableAnnotationReader
             ];
         }
 
-        $fcqn = $this->resolveFcqn($reflection, $class);
-
-        if (is_subclass_of($fcqn, BaseData::class)) {
+        if (class_exists($class)) {
             return [
-                'type' => $fcqn,
-                'isData' => true,
+                'type' => $class,
+                'isData' => false,
             ];
         }
 
-        if (class_exists($fcqn)) {
+        $class = $this->resolveFcqn($reflection, $class);
+
+        if (is_subclass_of($class, BaseData::class)) {
             return [
-                'type' => $fcqn,
-                'isData' => false,
+                'type' => $class,
+                'isData' => true,
             ];
         }
 

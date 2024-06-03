@@ -5,12 +5,11 @@ namespace Spatie\LaravelData\Attributes\Validation;
 use Attribute;
 use DateTimeInterface;
 use Spatie\LaravelData\Support\Validation\References\FieldReference;
-use Spatie\LaravelData\Support\Validation\References\RouteParameterReference;
 
 #[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 class After extends StringValidationAttribute
 {
-    public function __construct(protected string|DateTimeInterface|FieldReference|RouteParameterReference $date)
+    public function __construct(protected string|DateTimeInterface|FieldReference $date)
     {
     }
 
