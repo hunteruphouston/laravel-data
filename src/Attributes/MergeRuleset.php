@@ -4,7 +4,8 @@ namespace Spatie\LaravelData\Attributes;
 
 use Attribute;
 
-#[Attribute(Attribute::TARGET_CLASS)]
-class MergeValidationRules
+#[Attribute(Attribute::TARGET_CLASS )]
+class MergeRuleset
 {
+    //
 }

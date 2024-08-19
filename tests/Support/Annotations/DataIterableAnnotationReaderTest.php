@@ -18,73 +18,73 @@ it(
     }
 )->with(function () {
     yield 'propertyA' => [
-        'propertyA', // property
-        new DataIterableAnnotation(SimpleData::class, isData: true), // expected
+        'property' => 'propertyA',
+        'expected' => new DataIterableAnnotation(SimpleData::class, isData: true),
     ];
 
     yield 'propertyB' => [
-        'propertyB', // property
-        new DataIterableAnnotation(SimpleData::class, isData: true), // expected
+        'property' => 'propertyB',
+        'expected' => new DataIterableAnnotation(SimpleData::class, isData: true),
     ];
 
     yield 'propertyC' => [
-        'propertyC', // property
-        new DataIterableAnnotation(SimpleData::class, isData: true), // expected
+        'property' => 'propertyC',
+        'expected' => new DataIterableAnnotation(SimpleData::class, isData: true),
     ];
 
     yield 'propertyD' => [
-        'propertyD', // property
-        new DataIterableAnnotation(SimpleData::class, isData: true), // expected
+        'property' => 'propertyD',
+        'expected' => new DataIterableAnnotation(SimpleData::class, isData: true),
     ];
 
     yield 'propertyE' => [
-        'propertyE', // property
-        new DataIterableAnnotation(SimpleData::class, isData: true), // expected
+        'property' => 'propertyE',
+        'expected' => new DataIterableAnnotation(SimpleData::class, isData: true),
     ];
 
     yield 'propertyF' => [
-        'propertyF', // property
-        new DataIterableAnnotation(SimpleData::class, isData: true), // expected
+        'property' => 'propertyF',
+        'expected' => new DataIterableAnnotation(SimpleData::class, isData: true),
     ];
 
     yield 'propertyG' => [
-        'propertyG', // property
-        new DataIterableAnnotation(SimpleData::class, isData: true), // expected
+        'property' => 'propertyG',
+        'expected' => new DataIterableAnnotation(SimpleData::class, isData: true),
     ];
 
-    yield 'propertyH' => [ // Attribute
-        'propertyH', // property
-        null, // expected
+    yield 'propertyH' => [
+        'property' => 'propertyH',
+        'expected' => null, // Attribute
     ];
 
-    yield 'propertyI' => [ // Invalid definition
-        'propertyI', // property
-        null, // expected
+    yield 'propertyI' => [
+        'property' => 'propertyI',
+        'expected' => null, // Invalid definition
     ];
 
-    yield 'propertyJ' => [ // No definition
-        'propertyJ', // property
-        null, // expected
+    yield 'propertyJ' => [
+        'property' => 'propertyJ',
+        'expected' => null, // No definition
     ];
 
     yield 'propertyK' => [
-        'propertyK', // property
-        new DataIterableAnnotation(SimpleData::class, isData: true), // expected
+        'property' => 'propertyK',
+        'expected' => new DataIterableAnnotation(SimpleData::class, isData: true),
     ];
 
     yield 'propertyL' => [
-        'propertyL', // property
-        new DataIterableAnnotation(SimpleData::class, isData: true), // expected
+        'property' => 'propertyL',
+        'expected' => new DataIterableAnnotation(SimpleData::class, isData: true),
     ];
 
     yield 'propertyM' => [
-        'propertyM', // property
-        new DataIterableAnnotation(SimpleData::class, isData: true), // expected
+        'property' => 'propertyM',
+        'expected' => new DataIterableAnnotation(SimpleData::class, isData: true),
     ];
 
     yield 'propertyU' => [
-        'propertyU', // property
-        new DataIterableAnnotation(SimpleData::class, isData: true), // expected
+        'property' => 'propertyU',
+        'expected' => new DataIterableAnnotation(SimpleData::class, isData: true),
     ];
 });
 
@@ -92,13 +92,13 @@ it('can get the data class for a data collection by class annotation', function 
     $annotations = app(DataIterableAnnotationReader::class)->getForClass(new ReflectionClass(CollectionDataAnnotationsData::class));
 
     expect($annotations)->toEqualCanonicalizing([
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'propertyN'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'propertyO'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'propertyP'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'propertyQ'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'propertyR'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'propertyS'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'propertyT'),
+        'propertyN' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'propertyN'),
+        'propertyO' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'propertyO'),
+        'propertyP' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'propertyP'),
+        'propertyQ' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'propertyQ'),
+        'propertyR' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'propertyR'),
+        'propertyS' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'propertyS'),
+        'propertyT' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'propertyT'),
     ]);
 });
 
@@ -106,17 +106,17 @@ it('can get data class for a data collection by method annotation', function () 
     $annotations = app(DataIterableAnnotationReader::class)->getForMethod(new ReflectionMethod(CollectionDataAnnotationsData::class, 'method'));
 
     expect($annotations)->toEqualCanonicalizing([
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramA'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramB'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramC'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramD'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramE'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramF'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramG'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramH'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, keyType: 'int', property: 'paramJ'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, keyType: 'int', property: 'paramI'),
-        new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramK'),
+        'paramA' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramA'),
+        'paramB' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramB'),
+        'paramC' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramC'),
+        'paramD' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramD'),
+        'paramE' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramE'),
+        'paramF' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramF'),
+        'paramG' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramG'),
+        'paramH' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramH'),
+        'paramJ' => new DataIterableAnnotation(SimpleData::class, isData: true, keyType: 'int', property: 'paramJ'),
+        'paramI' => new DataIterableAnnotation(SimpleData::class, isData: true, keyType: 'int', property: 'paramI'),
+        'paramK' => new DataIterableAnnotation(SimpleData::class, isData: true, property: 'paramK'),
     ]);
 });
 
@@ -129,73 +129,73 @@ it(
     }
 )->with(function () {
     yield 'propertyA' => [
-        'propertyA', // property
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false), // expected
+        'property' => 'propertyA',
+        'expected' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false),
     ];
 
     yield 'propertyB' => [
-        'propertyB', // property
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false), // expected
+        'property' => 'propertyB',
+        'expected' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false),
     ];
 
     yield 'propertyC' => [
-        'propertyC', // property
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false), // expected
+        'property' => 'propertyC',
+        'expected' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false),
     ];
 
     yield 'propertyD' => [
-        'propertyD', // property
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false), // expected
+        'property' => 'propertyD',
+        'expected' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false),
     ];
 
     yield 'propertyE' => [
-        'propertyE', // property
-        new DataIterableAnnotation('string', isData: false), // expected
+        'property' => 'propertyE',
+        'expected' => new DataIterableAnnotation('string', isData: false),
     ];
 
     yield 'propertyF' => [
-        'propertyF', // property
-        new DataIterableAnnotation('string', isData: false), // expected
+        'property' => 'propertyF',
+        'expected' => new DataIterableAnnotation('string', isData: false),
     ];
 
     yield 'propertyG' => [
-        'propertyG', // property
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false), // expected
+        'property' => 'propertyG',
+        'expected' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false),
     ];
 
-    yield 'propertyH' => [ // Invalid
-        'propertyH', // property
-        null, // expected
+    yield 'propertyH' => [
+        'property' => 'propertyH',
+        'expected' => null, // Invalid
     ];
 
-    yield 'propertyI' => [ // No definition
-        'propertyI', // property
-        null, // expected
+    yield 'propertyI' => [
+        'property' => 'propertyI',
+        'expected' => null, // No definition
     ];
 
     yield 'propertyJ' => [
-        'propertyJ', // property
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false), // expected
+        'property' => 'propertyJ',
+        'expected' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false),
     ];
 
     yield 'propertyK' => [
-        'propertyK', // property
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false), // expected
+        'property' => 'propertyK',
+        'expected' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false),
     ];
 
     yield 'propertyL' => [
-        'propertyL', // property
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false), // expected
+        'property' => 'propertyL',
+        'expected' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false),
     ];
 
     yield 'propertyP' => [
-        'propertyP', // property
-        new DataIterableAnnotation(Error::class, isData: true), // expected
+        'property' => 'propertyP',
+        'expected' => new DataIterableAnnotation(Error::class, isData: true),
     ];
 
     yield 'propertyR' => [
-        'propertyR', // property
-        new DataIterableAnnotation(Error::class, isData: true), // expected
+        'property' => 'propertyR',
+        'expected' => new DataIterableAnnotation(Error::class, isData: true),
     ];
 });
 
@@ -203,10 +203,10 @@ it('can get the iterable class for a collection by class annotation', function (
     $annotations = app(DataIterableAnnotationReader::class)->getForClass(new ReflectionClass(CollectionNonDataAnnotationsData::class));
 
     expect($annotations)->toEqualCanonicalizing([
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'propertyM'),
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'propertyN'),
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'propertyO'),
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'propertyQ'),
+        'propertyM' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'propertyM'),
+        'propertyN' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'propertyN'),
+        'propertyO' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'propertyO'),
+        'propertyQ' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'propertyQ'),
     ]);
 });
 
@@ -214,17 +214,17 @@ it('can get iterable class for a data by method annotation', function () {
     $annotations = app(DataIterableAnnotationReader::class)->getForMethod(new ReflectionMethod(CollectionNonDataAnnotationsData::class, 'method'));
 
     expect($annotations)->toEqualCanonicalizing([
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramA'),
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramB'),
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramC'),
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramD'),
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramE'),
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramF'),
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramG'),
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramH'),
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, keyType: 'int', property: 'paramJ'),
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, keyType: 'int', property: 'paramI'),
-        new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramK'),
+        'paramA' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramA'),
+        'paramB' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramB'),
+        'paramC' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramC'),
+        'paramD' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramD'),
+        'paramE' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramE'),
+        'paramF' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramF'),
+        'paramG' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramG'),
+        'paramH' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramH'),
+        'paramJ' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, keyType: 'int', property: 'paramJ'),
+        'paramI' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, keyType: 'int', property: 'paramI'),
+        'paramK' => new DataIterableAnnotation(DummyBackedEnum::class, isData: false, property: 'paramK'),
     ]);
 });
 
@@ -318,10 +318,10 @@ it('can recognize the key of an iterable', function (
         )
     )->toEqual(new DataIterableAnnotation('float', isData: false, keyType: $keyType));
 })->with([
-    ['propertyA', 'string'], // string key
-    ['propertyB', 'int'], // int key
-    ['propertyC', 'array-key'], // array key
-    ['propertyD', 'int|string'], // int|string key
-    ['propertyE', 'string|int'], // string|int key
-    ['propertyF', 'int'], // spaces
+    'string key' => ['propertyA', 'string'],
+    'int key' => ['propertyB', 'int'],
+    'array key' => ['propertyC', 'array-key'],
+    'int|string key' => ['propertyD', 'int|string'],
+    'string|int key' => ['propertyE', 'string|int'],
+    'spaces' => ['propertyF', 'int'],
 ]);

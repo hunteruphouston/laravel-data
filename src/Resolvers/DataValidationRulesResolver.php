@@ -5,7 +5,7 @@ namespace Spatie\LaravelData\Resolvers;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Spatie\LaravelData\Attributes\MergeValidationRules;
+use Spatie\LaravelData\Attributes\MergeRuleset;
 use Spatie\LaravelData\Attributes\Validation\ArrayType;
 use Spatie\LaravelData\Attributes\Validation\Present;
 use Spatie\LaravelData\Support\DataClass;
@@ -68,7 +68,7 @@ class DataValidationRulesResolver
             $dataRules->add($propertyPath, $rules);
         }
 
-        $this->resolveOverwrittenRules(
+        $this->resolveRules(
             $dataClass,
             $fullPayload,
             $path,
@@ -224,7 +224,7 @@ class DataValidationRulesResolver
     }
 
 
-    protected function resolveOverwrittenRules(
+    protected function resolveRules(
         DataClass $class,
         array $fullPayload,
         ValidationPath $path,
@@ -241,24 +241,25 @@ class DataValidationRulesResolver
             $path
         );
 
-        $overwrittenRules = app()->call([$class->name, 'rules'], ['context' => $validationContext]);
-        $shouldMergeRules = $class->attributes->contains(
-            fn (object $attribute) => $attribute::class === MergeValidationRules::class
-        );
+        $rulesFromRulesMethod = app()->call([$class->name, 'rules'], ['context' => $validationContext]);
 
-        foreach ($overwrittenRules as $key => $rules) {
+        if ($this->shouldMergeRules($class)) {
+            $dataRules->rules = array_merge_recursive($dataRules->rules, $rulesFromRulesMethod);
+            return;
+        }
+
+        foreach ($rulesFromRulesMethod as $key => $rules) {
             if (in_array($key, $withoutValidationProperties)) {
                 continue;
             }
 
-            $rules = collect(Arr::wrap($rules))
-                ->map(fn (mixed $rule) => $this->ruleDenormalizer->execute($rule, $path))
-                ->flatten()
-                ->all();
-
-            $shouldMergeRules
-                ? $dataRules->merge($path->property($key), $rules)
-                : $dataRules->add($path->property($key), $rules);
+            $dataRules->add(
+                $path->property($key),
+                collect(Arr::wrap($rules))
+                    ->map(fn (mixed $rule) => $this->ruleDenormalizer->execute($rule, $path))
+                    ->flatten()
+                    ->all()
+            );
         }
     }
 
@@ -282,5 +283,10 @@ class DataValidationRulesResolver
             $rules->all(),
             $path
         );
+    }
+
+    protected function shouldMergeRules(DataClass $class): bool
+    {
+        return $class->attributes->contains(fn (object $attribute) => $attribute::class === MergeRuleset::class);
     }
 }

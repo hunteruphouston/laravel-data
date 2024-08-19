@@ -16,54 +16,54 @@ it('can parse partials', function (string $partialString, array $segments) {
 function rootPartialsProvider(): Generator
 {
     yield "empty" => [
-         '', // partials
-         [], // expected
+        'partials' => '',
+        'expected' => [],
     ];
 
     yield "root property" => [
-         'name', // partials
-         [new FieldsPartialSegment(['name'])], // expected
+        'partials' => 'name',
+        'expected' => [new FieldsPartialSegment(['name'])],
     ];
 
     yield "root multi-property" => [
-         '{name, age}', // partials
-         [new FieldsPartialSegment(['name', 'age'])], // expected
+        'partials' => '{name, age}',
+        'expected' => [new FieldsPartialSegment(['name', 'age'])],
     ];
 
     yield "root star" => [
-         '*', // partials
-         [new AllPartialSegment()], // expected
+        'partials' => '*',
+        'expected' => [new AllPartialSegment()],
     ];
 }
 
 function nestedPartialsProvider(): Generator
 {
     yield "nested property" => [
-         'struct.name', // partials
-         [new NestedPartialSegment('struct'), new FieldsPartialSegment(['name'])], // expected
+        'partials' => 'struct.name',
+        'expected' => [new NestedPartialSegment('struct'), new FieldsPartialSegment(['name'])],
     ];
 
     yield "nested multi-property" => [
-         'struct.{name, age}', // partials
-         [new NestedPartialSegment('struct'), new FieldsPartialSegment(['name', 'age'])], // expected
+        'partials' => 'struct.{name, age}',
+        'expected' => [new NestedPartialSegment('struct'), new FieldsPartialSegment(['name', 'age'])],
     ];
 
     yield "nested star" => [
-         'struct.*', // partials
-         [new NestedPartialSegment('struct'), new AllPartialSegment()], // expected
+        'partials' => 'struct.*',
+        'expected' => [new NestedPartialSegment('struct'), new AllPartialSegment()],
     ];
 }
 
 function invalidPartialsProvider(): Generator
 {
     yield "nested property on all" => [
-         '*.name', // partials
-         [new AllPartialSegment()], // expected
+        'partials' => '*.name',
+        'expected' => [new AllPartialSegment()],
     ];
 
     yield "nested property on multi-property" => [
-         '{name, age}.name', // partials
-         [new FieldsPartialSegment(['name', 'age'])], // expected
+        'partials' => '{name, age}.name',
+        'expected' => [new FieldsPartialSegment(['name', 'age'])],
     ];
 }
 
