@@ -5,7 +5,6 @@ namespace Spatie\LaravelData\Resolvers;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Spatie\LaravelData\Attributes\MergeRules;
 use Spatie\LaravelData\Attributes\Validation\ArrayType;
 use Spatie\LaravelData\Attributes\Validation\Present;
 use Spatie\LaravelData\Support\DataClass;
@@ -68,7 +67,7 @@ class DataValidationRulesResolver
             $dataRules->add($propertyPath, $rules);
         }
 
-        $this->resolveRules(
+        $this->resolveOverwrittenRules(
             $dataClass,
             $fullPayload,
             $path,
@@ -224,7 +223,7 @@ class DataValidationRulesResolver
     }
 
 
-    protected function resolveRules(
+    protected function resolveOverwrittenRules(
         DataClass $class,
         array $fullPayload,
         ValidationPath $path,
@@ -241,19 +240,9 @@ class DataValidationRulesResolver
             $path
         );
 
-        $manualRules = app()->call([$class->name, 'rules'], ['context' => $validationContext]);
+        $overwrittenRules = app()->call([$class->name, 'rules'], ['context' => $validationContext]);
 
-        if ($this->shouldMergeRules($class)) {
-            $manualRules = collect($manualRules)->map(
-                fn (string|array $rules) => is_array($rules) ? $rules : explode('|', $rules)
-            )->all();
-
-            $dataRules->rules = array_merge_recursive($dataRules->rules, $manualRules);
-
-            return;
-        }
-
-        foreach ($manualRules as $key => $rules) {
+        foreach ($overwrittenRules as $key => $rules) {
             if (in_array($key, $withoutValidationProperties)) {
                 continue;
             }
@@ -288,10 +277,5 @@ class DataValidationRulesResolver
             $rules->all(),
             $path
         );
-    }
-
-    protected function shouldMergeRules(DataClass $class): bool
-    {
-        return $class->attributes->contains(fn (object $attribute) => $attribute::class === MergeRules::class);
     }
 }
