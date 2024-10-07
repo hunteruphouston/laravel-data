@@ -12,7 +12,6 @@ use Spatie\LaravelData\Attributes\WithCastAndTransformer;
 use Spatie\LaravelData\Attributes\WithoutValidation;
 use Spatie\LaravelData\Attributes\WithTransformer;
 use Spatie\LaravelData\Mappers\NameMapper;
-use Spatie\LaravelData\Optional;
 use Spatie\LaravelData\Resolvers\NameMappersResolver;
 use Spatie\LaravelData\Support\Annotations\DataIterableAnnotation;
 use Spatie\LaravelData\Support\DataProperty;
@@ -63,16 +62,6 @@ class DataPropertyFactory
             fn (object $attribute) => $attribute instanceof WithoutValidation
         ) && ! $computed;
 
-        if (! $reflectionProperty->isPromoted()) {
-            $hasDefaultValue = $reflectionProperty->hasDefaultValue();
-            $defaultValue = $reflectionProperty->getDefaultValue();
-        }
-
-        if ($hasDefaultValue && $defaultValue instanceof Optional) {
-            $hasDefaultValue = false;
-            $defaultValue = null;
-        }
-
         return new DataProperty(
             name: $reflectionProperty->name,
             className: $reflectionProperty->class,
@@ -88,8 +77,8 @@ class DataPropertyFactory
             hidden: $hidden,
             isPromoted: $reflectionProperty->isPromoted(),
             isReadonly: $reflectionProperty->isReadOnly(),
-            hasDefaultValue: $hasDefaultValue,
-            defaultValue: $defaultValue,
+            hasDefaultValue: $reflectionProperty->isPromoted() ? $hasDefaultValue : $reflectionProperty->hasDefaultValue(),
+            defaultValue: $reflectionProperty->isPromoted() ? $defaultValue : $reflectionProperty->getDefaultValue(),
             cast: $attributes->first(fn (object $attribute) => $attribute instanceof GetsCast)?->get(),
             transformer: $attributes->first(fn (object $attribute) => $attribute instanceof WithTransformer || $attribute instanceof WithCastAndTransformer)?->get(),
             inputMappedName: $inputMappedName,
