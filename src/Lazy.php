@@ -8,7 +8,6 @@ use Illuminate\Support\Traits\Macroable;
 use Spatie\LaravelData\Support\Lazy\ClosureLazy;
 use Spatie\LaravelData\Support\Lazy\ConditionalLazy;
 use Spatie\LaravelData\Support\Lazy\DefaultLazy;
-use Spatie\LaravelData\Support\Lazy\InertiaDeferred;
 use Spatie\LaravelData\Support\Lazy\InertiaLazy;
 use Spatie\LaravelData\Support\Lazy\RelationalLazy;
 
@@ -36,11 +35,6 @@ abstract class Lazy
     public static function inertia(Closure $value): InertiaLazy
     {
         return new InertiaLazy($value);
-    }
-
-    public static function inertiaDeferred(mixed $value): InertiaDeferred
-    {
-        return new InertiaDeferred($value);
     }
 
     public static function closure(Closure $closure): ClosureLazy
