@@ -85,7 +85,7 @@ class DataTypeScriptTransformer extends DtoTransformer
                 $transformed = $this->typeToTypeScript(
                     $type,
                     $missingSymbols,
-                    currentClass: $property->getDeclaringClass()->getName(),
+                    $property->getDeclaringClass()->getName(),
                 );
 
                 $propertyName = $dataProperty->outputMappedName ?? $dataProperty->name;

@@ -31,7 +31,7 @@ class DataFromArrayResolver
         $data = $this->createData($dataClass, $properties);
 
         foreach ($dataClass->properties as $property) {
-            if (
+            if(
                 $property->isPromoted
                 || $property->isReadonly
                 || ! array_key_exists($property->name, $properties)
@@ -91,23 +91,14 @@ class DataFromArrayResolver
             }
         }
 
-        if ($this->isAnyParameterMissing($dataClass, array_keys($parameters))) {
+        try {
+            return new $dataClass->name(...$parameters);
+        } catch (ArgumentCountError $error) {
             throw CannotCreateData::constructorMissingParameters(
                 $dataClass,
                 $parameters,
+                $error
             );
         }
-
-        return new $dataClass->name(...$parameters);
-    }
-
-    protected function isAnyParameterMissing(DataClass $dataClass, array $parameters): bool
-    {
-        return $dataClass
-            ->constructorMethod
-            ->parameters
-            ->pluck('name')
-            ->diff($parameters)
-            ->isNotEmpty();
     }
 }
