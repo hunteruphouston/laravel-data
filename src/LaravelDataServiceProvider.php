@@ -57,7 +57,7 @@ class LaravelDataServiceProvider extends PackageServiceProvider
             );
         });
 
-        if(config('data.livewire.enable_synths') && class_exists(Livewire::class)) {
+        if (config('data.livewire.enable_synths') && class_exists(Livewire::class)) {
             $this->registerLivewireSynths();
         }
     }
@@ -78,6 +78,13 @@ class LaravelDataServiceProvider extends PackageServiceProvider
 
         if ($enableVarDumperCaster) {
             (new VarDumperManager())->initialize();
+        }
+
+        if (method_exists($this, 'optimizes')) {
+            $this->optimizes(
+                optimize: 'data:cache-structures',
+                key: 'laravel-data',
+            );
         }
     }
 }
