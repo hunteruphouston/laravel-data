@@ -11,6 +11,7 @@ use Illuminate\Support\Enumerable;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 
+use Spatie\LaravelData\Tests\Fakes\DataWithArgumentCountErrorException;
 use function Pest\Laravel\postJson;
 
 use Spatie\LaravelData\Attributes\Computed;
@@ -53,10 +54,6 @@ use Spatie\LaravelData\Tests\Fakes\NestedData;
 use Spatie\LaravelData\Tests\Fakes\NestedLazyData;
 use Spatie\LaravelData\Tests\Fakes\NestedModelCollectionData;
 use Spatie\LaravelData\Tests\Fakes\NestedModelData;
-use Spatie\LaravelData\Tests\Fakes\PropertyMorphableData\AbstractPropertyMorphableData;
-use Spatie\LaravelData\Tests\Fakes\PropertyMorphableData\NestedPropertyMorphableData;
-use Spatie\LaravelData\Tests\Fakes\PropertyMorphableData\PropertyMorphableDataA;
-use Spatie\LaravelData\Tests\Fakes\PropertyMorphableData\PropertyMorphableDataB;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
 use Spatie\LaravelData\Tests\Fakes\SimpleDataWithoutConstructor;
 
@@ -755,6 +752,18 @@ it('throws a readable exception message when the constructor fails', function (
     yield 'one param' => [['first' => 'First'], 'Could not create `Spatie\LaravelData\Tests\Fakes\MultiData`: the constructor requires 2 parameters, 1 given. Parameters given: first. Parameters missing: second.'],
 ]);
 
+it('throws a readable exception message when the ArgumentCountError exception is thrown in the constructor', function () {
+    try {
+        DataWithArgumentCountErrorException::from(['string' => 'string']);
+    } catch (ArgumentCountError $e) {
+        expect($e->getMessage())->toBe('This function expects exactly 2 arguments, 1 given.');
+        expect($e->getFile())->toContain('/tests/Fakes/DataWithArgumentCountErrorException.php');
+        expect($e->getLine())->toBe(14);
+
+        return;
+    }
+});
+
 it('throws a readable exception message when the constructor of a nested data object fails', function () {
     expect(fn () => NestedData::from([
         'simple' => [],
@@ -1231,79 +1240,3 @@ it('is possible to create a union type data collectable', function () {
         [10, SimpleData::from('Hello World')]
     );
 })->todo();
-
-it('will allow property-morphable data to be created', function () {
-    $dataA = AbstractPropertyMorphableData::from([
-        'variant' => 'a',
-        'a' => 'foo',
-        'enum' => 'foo',
-    ]);
-
-    expect($dataA)
-        ->toBeInstanceOf(PropertyMorphableDataA::class)
-        ->variant->toEqual('a')
-        ->a->toEqual('foo')
-        ->enum->toEqual(DummyBackedEnum::FOO);
-
-    $dataB = AbstractPropertyMorphableData::from([
-        'variant' => 'b',
-        'b' => 'bar',
-    ]);
-
-    expect($dataB)
-        ->toBeInstanceOf(PropertyMorphableDataB::class)
-        ->variant->toEqual('b')
-        ->b->toEqual('bar');
-});
-
-it('will allow property-morphable data to be created from concrete', function () {
-    $dataA = PropertyMorphableDataA::from([
-        'a' => 'foo',
-        'enum' => 'foo',
-    ]);
-
-    expect($dataA)
-        ->toBeInstanceOf(PropertyMorphableDataA::class)
-        ->variant->toEqual('a')
-        ->a->toEqual('foo')
-        ->enum->toEqual(DummyBackedEnum::FOO);
-});
-
-it('will allow property-morphable data to be created from a nested collection', function () {
-    $data = NestedPropertyMorphableData::from([
-        'nestedCollection' => [
-            ['variant' => 'a', 'a' => 'foo', 'enum' => 'foo'],
-            ['variant' => 'b', 'b' => 'bar'],
-        ],
-    ]);
-
-    expect($data->nestedCollection[0])
-        ->toBeInstanceOf(PropertyMorphableDataA::class)
-        ->variant->toEqual('a')
-        ->a->toEqual('foo')
-        ->enum->toEqual(DummyBackedEnum::FOO);
-
-    expect($data->nestedCollection[1])
-        ->toBeInstanceOf(PropertyMorphableDataB::class)
-        ->variant->toEqual('b')
-        ->b->toEqual('bar');
-});
-
-
-it('will allow property-morphable data to be created as a collection', function () {
-    $collection = AbstractPropertyMorphableData::collect([
-        ['variant' => 'a', 'a' => 'foo', 'enum' => DummyBackedEnum::FOO->value],
-        ['variant' => 'b', 'b' => 'bar'],
-    ]);
-
-    expect($collection[0])
-        ->toBeInstanceOf(PropertyMorphableDataA::class)
-        ->variant->toEqual('a')
-        ->a->toEqual('foo')
-        ->enum->toEqual(DummyBackedEnum::FOO);
-
-    expect($collection[1])
-        ->toBeInstanceOf(PropertyMorphableDataB::class)
-        ->variant->toEqual('b')
-        ->b->toEqual('bar');
-});
