@@ -94,20 +94,11 @@ class DataFromArrayResolver
         try {
             return new $dataClass->name(...$parameters);
         } catch (ArgumentCountError $error) {
-            if ($this->isExceptionCausedByDataClass($error, $dataClass)) {
-                throw CannotCreateData::constructorMissingParameters(
-                    $dataClass,
-                    $parameters,
-                    $error,
-                );
-            } else {
-                throw $error;
-            }
+            throw CannotCreateData::constructorMissingParameters(
+                $dataClass,
+                $parameters,
+                $error
+            );
         }
-    }
-
-    protected function isExceptionCausedByDataClass(ArgumentCountError $error, DataClass $dataClass): bool
-    {
-        return str_contains($error->getMessage(), sprintf('Too few arguments to function %s::__construct', $dataClass->name));
     }
 }
