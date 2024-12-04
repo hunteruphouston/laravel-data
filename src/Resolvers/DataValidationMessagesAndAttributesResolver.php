@@ -2,6 +2,7 @@
 
 namespace Spatie\LaravelData\Resolvers;
 
+use Illuminate\Support\Arr;
 use Spatie\LaravelData\Support\DataConfig;
 use Spatie\LaravelData\Support\Validation\ValidationPath;
 
@@ -16,7 +17,6 @@ class DataValidationMessagesAndAttributesResolver
         string $class,
         array $fullPayload,
         ValidationPath $path,
-        array $nestingChain = [],
     ): array {
         $dataClass = $this->dataConfig->getDataClass($class);
 
@@ -33,16 +33,15 @@ class DataValidationMessagesAndAttributesResolver
                 continue;
             }
 
-            if ($dataProperty->type->kind->isDataObject()) {
-                if (in_array($dataProperty->type->dataClass, $nestingChain)) {
-                    continue;
-                }
+            if (Arr::has($fullPayload, $propertyPath->get()) === false) {
+                continue;
+            }
 
+            if ($dataProperty->type->kind->isDataObject()) {
                 $nested = $this->execute(
                     $dataProperty->type->dataClass,
                     $fullPayload,
                     $propertyPath,
-                    [...$nestingChain, $dataProperty->type->dataClass],
                 );
 
                 $messages = array_merge($messages, $nested['messages']);
@@ -52,15 +51,10 @@ class DataValidationMessagesAndAttributesResolver
             }
 
             if ($dataProperty->type->kind->isDataCollectable()) {
-                if (in_array($dataProperty->type->dataClass, $nestingChain)) {
-                    continue;
-                }
-
                 $collected = $this->execute(
                     $dataProperty->type->dataClass,
                     $fullPayload,
                     $propertyPath->property('*'),
-                    [...$nestingChain, $dataProperty->type->dataClass],
                 );
 
                 $messages = array_merge($messages, $collected['messages']);
@@ -74,8 +68,8 @@ class DataValidationMessagesAndAttributesResolver
             $messages = collect(app()->call([$class, 'messages']))
                 ->keyBy(
                     fn (mixed $messages, string $key) => ! str_contains($key, '.') && is_string($messages)
-                        ? $path->property("*.{$key}")->get()
-                        : $path->property($key)->get()
+                    ? $path->property("*.{$key}")->get()
+                    : $path->property($key)->get()
                 )
                 ->merge($messages)
                 ->all();

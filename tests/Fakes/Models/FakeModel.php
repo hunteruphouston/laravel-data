@@ -22,11 +22,6 @@ class FakeModel extends Model
         return $this->hasMany(FakeNestedModel::class);
     }
 
-    public function fake_nested_models_snake_cased(): HasMany
-    {
-        return $this->hasMany(FakeNestedModel::class);
-    }
-
     public function accessor(): Attribute
     {
         return Attribute::get(fn () => "accessor_{$this->string}");
@@ -45,11 +40,6 @@ class FakeModel extends Model
     public function performanceHeavyAccessor(): Attribute
     {
         return Attribute::get(fn () => throw new Exception('This accessor should not be called'));
-    }
-
-    public function getAccessorUsingRelationAttribute(): string
-    {
-        return $this->fakeNestedModels->first()->string;
     }
 
     protected static function newFactory()

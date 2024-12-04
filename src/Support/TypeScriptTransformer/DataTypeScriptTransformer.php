@@ -20,7 +20,6 @@ use Spatie\LaravelData\Support\DataConfig;
 use Spatie\LaravelData\Support\DataProperty;
 use Spatie\LaravelData\Support\Lazy\ClosureLazy;
 use Spatie\LaravelTypeScriptTransformer\Transformers\DtoTransformer;
-use Spatie\TypeScriptTransformer\Attributes\Hidden;
 use Spatie\TypeScriptTransformer\Attributes\Optional as TypeScriptOptional;
 use Spatie\TypeScriptTransformer\Structures\MissingSymbolsCollection;
 use Spatie\TypeScriptTransformer\TypeProcessors\DtoCollectionTypeProcessor;
@@ -69,25 +68,17 @@ class DataTypeScriptTransformer extends DtoTransformer
                     return $carry;
                 }
 
-                $isHidden = ! empty($property->getAttributes(Hidden::class));
-
-                if ($isHidden) {
-                    return $carry;
-                }
-
                 $isOptional = $isOptional
                     || $dataProperty->attributes->contains(
                         fn (object $attribute) => $attribute instanceof TypeScriptOptional
                     )
                     || ($dataProperty->type->lazyType && $dataProperty->type->lazyType !== ClosureLazy::class)
-                    || $dataProperty->type->isOptional
-                    || ($dataProperty->type->isNullable && $this->config->shouldConsiderNullAsOptional());
+                    || $dataProperty->type->isOptional;
 
                 $transformed = $this->typeToTypeScript(
                     $type,
                     $missingSymbols,
-                    $this->config->shouldConsiderNullAsOptional(),
-                    currentClass: $property->getDeclaringClass()->getName(),
+                    $property->getDeclaringClass()->getName(),
                 );
 
                 $propertyName = $dataProperty->outputMappedName ?? $dataProperty->name;

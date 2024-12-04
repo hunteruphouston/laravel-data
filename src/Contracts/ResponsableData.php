@@ -4,7 +4,7 @@ namespace Spatie\LaravelData\Contracts;
 
 use Illuminate\Contracts\Support\Responsable;
 
-interface ResponsableData extends Responsable
+interface ResponsableData extends TransformableData, Responsable
 {
     /**
      * @param \Illuminate\Http\Request $request

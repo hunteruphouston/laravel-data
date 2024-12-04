@@ -19,7 +19,6 @@ use Spatie\LaravelData\Tests\Fakes\SimpleData;
 use function Spatie\Snapshots\assertMatchesSnapshot as baseAssertMatchesSnapshot;
 
 use Spatie\Snapshots\Driver;
-use Spatie\TypeScriptTransformer\Attributes\Hidden as TypeScriptHidden;
 use Spatie\TypeScriptTransformer\Attributes\Optional as TypeScriptOptional;
 use Spatie\TypeScriptTransformer\TypeScriptTransformerConfig;
 
@@ -249,32 +248,6 @@ it('it respects a TypeScript class optional attribute', function () {
     );
 });
 
-it('it respects a TypeScript property hidden attribute', function () {
-    $config = TypeScriptTransformerConfig::create();
-
-    $data = new class (10, 'Ruben') extends Data {
-        public function __construct(
-            #[TypeScriptHidden]
-            public int $id,
-            public string $name,
-        ) {
-        }
-    };
-
-    $transformer = new DataTypeScriptTransformer($config);
-    $reflection = new ReflectionClass($data);
-
-    $this->assertTrue($transformer->canTransform($reflection));
-    $this->assertEquals(
-        <<<TXT
-        {
-        name: string;
-        }
-        TXT,
-        $transformer->transform($reflection, 'DataObject')->transformed
-    );
-});
-
 it('can transform a collection as a TypeScript record', function () {
     $config = TypeScriptTransformerConfig::create();
 
@@ -321,22 +294,4 @@ it('will transform a collection with int key as an array', function () {
         TXT,
         $transformer->transform($reflection, 'DataObject')->transformed
     );
-});
-
-it('supports converting nullable types to optional properties', function () {
-    $config = TypeScriptTransformerConfig::create();
-    $config->nullToOptional(true);
-
-    $data = new class ('foo') extends Data {
-        public function __construct(
-            public ?string $nullable,
-        ) {
-        }
-    };
-
-    $transformer = new DataTypeScriptTransformer($config);
-    $reflection = new ReflectionClass($data);
-
-    expect($transformer->canTransform($reflection))->toBeTrue();
-    assertMatchesSnapshot($transformer->transform($reflection, 'DataObject')->transformed);
 });

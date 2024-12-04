@@ -2,7 +2,8 @@
 
 namespace Spatie\LaravelData\Support\Transformation;
 
-use Spatie\LaravelData\Contracts\IncludeableData;
+use Spatie\LaravelData\Contracts\BaseData;
+use Spatie\LaravelData\Contracts\BaseDataCollectable;
 use Spatie\LaravelData\Support\Partials\ForwardsToPartialsDefinition;
 use Spatie\LaravelData\Support\Partials\PartialsCollection;
 use Spatie\LaravelData\Support\Wrapping\WrapExecutionType;
@@ -36,7 +37,7 @@ class TransformationContextFactory
     }
 
     public function get(
-        IncludeableData $data,
+        BaseData|BaseDataCollectable $data,
     ): TransformationContext {
         $includePartials = null;
 

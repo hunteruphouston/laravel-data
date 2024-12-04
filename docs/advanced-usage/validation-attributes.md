@@ -566,12 +566,12 @@ public int $closure;
 public string $closure; 
 ```
 
-## ListType
+## List
 
 [Docs](https://laravel.com/docs/validation#rule-list)
 
 ```php
-#[ListType]
+#[List]
 public array $array; 
 ```
 

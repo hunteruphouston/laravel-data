@@ -11,7 +11,7 @@ beforeEach(function () {
     $this->caster = new EnumCast();
 });
 
-it('can cast enum', function (mixed $value) {
+it('can cast enum', function () {
     $class = new class () {
         public DummyBackedEnum $enum;
     };
@@ -19,12 +19,12 @@ it('can cast enum', function (mixed $value) {
     expect(
         $this->caster->cast(
             FakeDataStructureFactory::property($class, 'enum'),
-            $value,
+            'foo',
             [],
             CreationContextFactory::createFromConfig($class::class)->get()
         )
     )->toEqual(DummyBackedEnum::FOO);
-})->with(['foo', DummyBackedEnum::FOO]);
+});
 
 it('fails when it cannot cast an enum from value', function () {
     $class = new class () {
@@ -70,4 +70,20 @@ it('fails with other types', function () {
         )
     )
         ->toEqual(Uncastable::create());
+});
+
+
+it('it can create data when enum is already casted', function () {
+    $class = new class () {
+        public DummyBackedEnum $enum;
+    };
+
+    expect(
+        $this->caster->cast(
+            FakeDataStructureFactory::property($class, 'enum'),
+            DummyBackedEnum::FOO,
+            [],
+            CreationContextFactory::createFromConfig($class::class)->get()
+        )
+    )->toEqual(DummyBackedEnum::FOO);
 });

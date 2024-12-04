@@ -3,7 +3,6 @@
 namespace Spatie\LaravelData\RuleInferrers;
 
 use Spatie\LaravelData\Attributes\Validation\Present;
-use Spatie\LaravelData\Attributes\Validation\Sometimes;
 use Spatie\LaravelData\Support\DataProperty;
 use Spatie\LaravelData\Support\Validation\PropertyRules;
 use Spatie\LaravelData\Support\Validation\RequiringRule;
@@ -26,12 +25,8 @@ class AttributesRuleInferrer implements RuleInferrer
             ->attributes
             ->filter(fn (object $attribute) => $attribute instanceof ValidationRule)
             ->each(function (ValidationRule $rule) use ($rules) {
-                if ($rule instanceof Present && $rules->hasType(RequiringRule::class)) {
+                if($rule instanceof Present && $rules->hasType(RequiringRule::class)) {
                     $rules->removeType(RequiringRule::class);
-                }
-
-                if ($rule instanceof RequiringRule && $rules->hasType(Sometimes::class)) {
-                    $rules->removeType(Sometimes::class);
                 }
 
                 $rules->add(
