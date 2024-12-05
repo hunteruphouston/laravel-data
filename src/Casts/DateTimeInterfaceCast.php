@@ -38,16 +38,11 @@ class DateTimeInterfaceCast implements Cast, IterableItemCast
             return Uncastable::create();
         }
 
-        // Truncate nanoseconds to microseconds (first 6 digits)
-        // Input: 2024-12-02T16:20:15.969827247Z
-        $value = preg_replace('/\.(\d{6})\d*Z$/', '.$1Z', $value);
-        // Output: 2024-12-02T16:20:15.969827Z
-
         /** @var DateTimeInterface|null $datetime */
         $datetime = $formats
             ->map(fn (string $format) => rescue(fn () => $type::createFromFormat(
                 $format,
-                (string) $value,
+                $value instanceof DateTimeInterface ? $value->format($format) : (string) $value,
                 isset($this->timeZone) ? new DateTimeZone($this->timeZone) : null
             ), report: false))
             ->first(fn ($value) => (bool) $value);
@@ -55,6 +50,8 @@ class DateTimeInterfaceCast implements Cast, IterableItemCast
         if (! $datetime) {
             throw CannotCastDate::create($formats->toArray(), $type, $value);
         }
+
+        $this->setTimeZone ??= config('data.date_timezone');
 
         if ($this->setTimeZone) {
             return $datetime->setTimezone(new DateTimeZone($this->setTimeZone));

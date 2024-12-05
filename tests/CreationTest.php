@@ -17,9 +17,7 @@ use Spatie\LaravelData\Attributes\Computed;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\Validation\Min;
 use Spatie\LaravelData\Attributes\WithCast;
-
 use Spatie\LaravelData\Attributes\WithCastable;
-
 use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
 use Spatie\LaravelData\Casts\Uncastable;
 use Spatie\LaravelData\Concerns\WithDeprecatedCollectionMethod;
@@ -51,6 +49,7 @@ use Spatie\LaravelData\Tests\Fakes\Enums\DummyBackedEnum;
 use Spatie\LaravelData\Tests\Fakes\ModelData;
 use Spatie\LaravelData\Tests\Fakes\Models\DummyModel;
 use Spatie\LaravelData\Tests\Fakes\MultiData;
+use Spatie\LaravelData\Tests\Fakes\NestedData;
 use Spatie\LaravelData\Tests\Fakes\NestedLazyData;
 use Spatie\LaravelData\Tests\Fakes\NestedModelCollectionData;
 use Spatie\LaravelData\Tests\Fakes\NestedModelData;
@@ -235,6 +234,7 @@ it('can create a data object from a model', function () {
         'boolean' => true,
         'date' => CarbonImmutable::create(2020, 05, 16, 12, 00, 00),
         'nullable_date' => null,
+        'nullable_optional_date' => null,
     ]);
 
     $dataClass = new class () extends Data {
@@ -245,6 +245,10 @@ it('can create a data object from a model', function () {
         public Carbon $date;
 
         public ?Carbon $nullable_date;
+
+        public Optional|Carbon $optional_date;
+
+        public Optional|null|Carbon $nullable_optional_date;
     };
 
     $data = $dataClass::from(DummyModel::findOrFail($model->id));
@@ -253,8 +257,11 @@ it('can create a data object from a model', function () {
         ->string->toEqual('test')
         ->boolean->toBeTrue()
         ->nullable_date->toBeNull()
+        ->optional_date->toBeInstanceOf(Optional::class)
+        ->nullable_optional_date->toBeNull()
         ->and(CarbonImmutable::create(2020, 05, 16, 12, 00, 00)->eq($data->date))->toBeTrue();
 });
+
 
 it('can create a data object from a stdClass object', function () {
     $object = (object) [
@@ -744,6 +751,12 @@ it('throws a readable exception message when the constructor fails', function (
     yield 'one param' => [['first' => 'First'], 'Could not create `Spatie\LaravelData\Tests\Fakes\MultiData`: the constructor requires 2 parameters, 1 given. Parameters given: first. Parameters missing: second.'],
 ]);
 
+it('throws a readable exception message when the constructor of a nested data object fails', function () {
+    expect(fn () => NestedData::from([
+        'simple' => [],
+    ]))->toThrow(CannotCreateData::class, 'Could not create `Spatie\LaravelData\Tests\Fakes\SimpleData`: the constructor requires 1 parameters, 0 given. Parameters missing: string.');
+});
+
 it('a can create a collection of data objects', function () {
     $collectionA = new DataCollection(SimpleData::class, [
         SimpleData::from('A'),
@@ -1049,6 +1062,7 @@ it('will cast array items when an iterable interface type is defined that can be
 it('will cast iterables into the correct type', function () {
     $dataClass = new class () extends Data {
         public EloquentCollection $collection;
+
         public CustomCollection $customCollection;
 
         public array $array;
@@ -1071,6 +1085,67 @@ it('will cast iterables into the correct type', function () {
     expect($data->array)
         ->toBeArray()
         ->toEqual(['a', 'collection']);
+})->skip(fn () => config('data.features.cast_and_transform_iterables') === false);
+
+it('will cast an empty iterables list into the correct type', function () {
+    $dataClass = new class () extends Data {
+        public EloquentCollection $collection;
+
+        public CustomCollection $customCollection;
+
+        public array $array;
+    };
+
+    $data = $dataClass::from([
+        'collection' => [],
+        'customCollection' => [],
+        'array' => collect([]),
+    ]);
+
+    expect($data->collection)
+        ->toBeInstanceOf(EloquentCollection::class)
+        ->toEqual(new EloquentCollection([]));
+
+    expect($data->customCollection)
+        ->toBeInstanceOf(CustomCollection::class)
+        ->toEqual(new CustomCollection([]));
+
+    expect($data->array)
+        ->toBeArray()
+        ->toEqual([]);
+})->skip(fn () => config('data.features.cast_and_transform_iterables') === false);
+
+it('will cast iterables into default types', function () {
+    $dataClass = new class () extends Data {
+        /** @var array<int, string> */
+        public array $strings;
+
+        /** @var array<int, bool> */
+        public array $bools;
+
+        /** @var array<int, int> */
+        public array $ints;
+
+        /** @var array<int, float> */
+        public array $floats;
+
+        /** @var array<int, array> */
+        public array $arrays;
+    };
+
+    $data = $dataClass::from([
+        'strings' => ['Hello', 42, 3.14, true, '0', 'false'],
+        'bools' => ['Hello', 42, 3.14, true, ['nested'], '0', 'false'],
+        'ints' => ['Hello', 42, 3.14, true, ['nested'], '0', 'false'],
+        'floats' => ['Hello', 42, 3.14, true, ['nested'], '0', 'false'],
+        'arrays' => ['Hello', 42, 3.14, true, ['nested'], '0', 'false'],
+    ]);
+
+    expect($data->strings)->toBe(['Hello', '42', '3.14', '1', '0', 'false']);
+    expect($data->bools)->toBe([true, true, true, true, true, false, true]);
+    expect($data->ints)->toBe([0, 42, 3, 1, 1, 0, 0]);
+    expect($data->floats)->toBe([0.0, 42.0, 3.14, 1.0, 1.0, 0.0, 0.0]);
+    expect($data->arrays)->toEqual([['Hello'], [42], [3.14], [true], ['nested'], ['0'], ['false']]);
 })->skip(fn () => config('data.features.cast_and_transform_iterables') === false);
 
 it('keeps the creation context path up to date', function () {

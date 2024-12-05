@@ -1,7 +1,5 @@
 <?php
 
-use Illuminate\Support\Enumerable;
-
 return [
     /**
      * The package will use this format when working with dates. If this option
@@ -9,6 +7,13 @@ return [
      * and will serialize dates using the first format from the array.
      */
     'date_format' => DATE_ATOM,
+
+    /**
+     * When transforming or casting dates, the following timezone will be used to
+     * convert the date to the correct timezone. If set to null no timezone will
+     * be passed.
+     */
+    'date_timezone' => null,
 
     /**
      * It is possible to enable certain features of the package, these would otherwise
@@ -120,6 +125,16 @@ return [
      * behaviour can be changed to always validate or to completely disable validation.
      */
     'validation_strategy' => \Spatie\LaravelData\Support\Creation\ValidationStrategy::OnlyRequests->value,
+
+    /**
+     * A data object can map the names of its properties when transforming (output) or when
+     * creating (input). By default, the package will not map any names. You can set a
+     * global strategy here, or override it on a specific data object.
+     */
+    'name_mapping_strategy' => [
+        'input' => null,
+        'output' => null,
+    ],
 
     /**
      * When using an invalid include, exclude, only or except partial, the package will

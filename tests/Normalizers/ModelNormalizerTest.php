@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\LazyLoadingViolationException;
 use Illuminate\Support\Facades\DB;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\LoadRelation;
@@ -17,6 +18,21 @@ it('can get a data object from model', function () {
     $data = FakeModelData::from($model);
 
     expect($model)
+        ->string->toEqual($data->string)
+        ->nullable->toEqual($data->nullable)
+        ->date->toEqual($data->date);
+});
+
+it('does not loop infinitely on relations', function () {
+    $parentModel = FakeModel::factory()->makeOne();
+    $childModel = FakeNestedModel::factory()->makeOne();
+
+    $childModel->setRelation('parent', $parentModel);
+    $parentModel->setRelation('pivot', $childModel);
+
+    $data = FakeModelData::from($parentModel);
+
+    expect($parentModel)
         ->string->toEqual($data->string)
         ->nullable->toEqual($data->nullable)
         ->date->toEqual($data->date);
@@ -103,8 +119,12 @@ it('can load relations on a model when required and the LoadRelation attribute i
     $dataClass = new class () extends Data {
         #[LoadRelation, DataCollectionOf(FakeNestedModelData::class)]
         public array $fake_nested_models;
+
+        #[LoadRelation, DataCollectionOf(FakeNestedModelData::class)]
+        public array $fake_nested_models_snake_cased;
     };
 
+    $model->load('fake_nested_models_snake_cased');
     DB::enableQueryLog();
 
     $data = $dataClass::from($model);
@@ -112,6 +132,10 @@ it('can load relations on a model when required and the LoadRelation attribute i
     $queryLog = DB::getQueryLog();
 
     expect($data->fake_nested_models)
+        ->toHaveCount(2)
+        ->each->toBeInstanceOf(FakeNestedModelData::class);
+
+    expect($data->fake_nested_models_snake_cased)
         ->toHaveCount(2)
         ->each->toBeInstanceOf(FakeNestedModelData::class);
     expect($queryLog)->toHaveCount(1);
@@ -154,8 +178,8 @@ it('will not automatically load relation when the LoadRelation attribute is not 
 it('can use mappers to map the names', function () {
     $model = FakeModel::factory()->create();
 
-    $nestedModelA = FakeNestedModel::factory()->for($model)->create();
-    $nestedModelB = FakeNestedModel::factory()->for($model)->create();
+    FakeNestedModel::factory()->for($model)->create();
+    FakeNestedModel::factory()->for($model)->create();
 
     $dataClass = new class () extends Data {
         #[DataCollectionOf(FakeNestedModelData::class), MapInputName(SnakeCaseMapper::class)]
@@ -173,4 +197,35 @@ it('can use mappers to map the names', function () {
         ->toBeInstanceOf(FakeNestedModelData::class);
 
     expect($data)->oldAccessor->toEqual($model->old_accessor);
+});
+
+it('can create a data property for a model attribute which fetches a relation that is loaded and it will not trigger a lazy loading exception', function () {
+    $dataClass = new class ('') extends Data {
+        public function __construct(public string $accessor_using_relation)
+        {
+        }
+    };
+
+    $model = FakeModel::factory()->create();
+    FakeNestedModel::factory()->for($model)->create();
+
+    $freshModel = FakeModel::query()->first();
+
+    $freshModel->preventsLazyLoading = true;
+
+    expect(function () use ($dataClass, $freshModel) {
+        $freshModel->append('accessorUsingRelation');
+
+        $dataClass::from($freshModel);
+    })->toThrow(LazyLoadingViolationException::class);
+
+    $freshModel = $freshModel
+        ->load('fakeNestedModels')
+        ->append('accessorUsingRelation');
+
+    $data = $dataClass::from($freshModel);
+
+    expect($freshModel)
+        ->accessor_using_relation
+        ->toEqual($data->accessor_using_relation);
 });

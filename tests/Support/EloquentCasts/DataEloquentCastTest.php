@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\assertDatabaseHas;
@@ -9,6 +11,7 @@ use Spatie\LaravelData\Tests\Fakes\AbstractData\AbstractDataA;
 use Spatie\LaravelData\Tests\Fakes\AbstractData\AbstractDataB;
 use Spatie\LaravelData\Tests\Fakes\Models\DummyModelWithCasts;
 use Spatie\LaravelData\Tests\Fakes\Models\DummyModelWithDefaultCasts;
+use Spatie\LaravelData\Tests\Fakes\Models\DummyModelWithEncryptedCasts;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
 use Spatie\LaravelData\Tests\Fakes\SimpleDataWithDefaultValue;
 
@@ -129,4 +132,54 @@ it('can use an abstract data class with morph map', function () {
     expect($loadedMorphedModel->abstract_data)
         ->toBeInstanceOf(AbstractDataA::class)
         ->a->toBe('A\A');
+});
+
+it('can save an encrypted data object', function () {
+    $model = DummyModelWithEncryptedCasts::create([
+        'data' => new SimpleData('Test'),
+    ]);
+
+    try {
+        Crypt::decryptString($model->getRawOriginal('data'));
+        $isEncrypted = true;
+    } catch (DecryptException $e) {
+        $isEncrypted = false;
+    }
+
+    expect($isEncrypted)->toBeTrue();
+});
+
+it('can load an encrypted data object', function () {
+    DummyModelWithEncryptedCasts::create([
+        'data' => new SimpleData('Test'),
+    ]);
+
+    /** @var \Spatie\LaravelData\Tests\Fakes\Models\DummyModelWithCasts $model */
+    $model = DummyModelWithEncryptedCasts::first();
+
+    expect($model->data)->toEqual(new SimpleData('Test'));
+});
+
+it('can load and save an abstract defined data object', function () {
+    $abstractA = new AbstractDataA('A\A');
+
+    $modelId = DummyModelWithEncryptedCasts::create([
+        'abstract_data' => $abstractA,
+    ])->id;
+
+    $model = DummyModelWithEncryptedCasts::find($modelId);
+
+    expect($model->abstract_data)
+        ->toBeInstanceOf(AbstractDataA::class)
+        ->a->toBe('A\A');
+
+
+    try {
+        Crypt::decryptString($model->getRawOriginal('abstract_data'));
+        $isEncrypted = true;
+    } catch (DecryptException $e) {
+        $isEncrypted = false;
+    }
+
+    expect($isEncrypted)->toBeTrue();
 });
