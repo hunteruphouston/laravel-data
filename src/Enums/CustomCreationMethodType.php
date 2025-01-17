@@ -2,9 +2,9 @@
 
 namespace Spatie\LaravelData\Enums;
 
-enum CustomCreationMethodType: string
+enum CustomCreationMethodType
 {
-    case None = 'None';
-    case Object = 'Object';
-    case Collection = 'Collection';
+    case None;
+    case Object;
+    case Collection;
 }
