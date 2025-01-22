@@ -25,7 +25,7 @@ class DefaultValuesDataPipe implements DataPipe
                 continue;
             }
 
-            if ($property->type->isOptional && $creationContext->useOptionalValues) {
+            if ($property->type->isOptional) {
                 $properties[$name] = Optional::create();
 
                 continue;
