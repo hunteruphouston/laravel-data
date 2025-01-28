@@ -2,9 +2,9 @@
 
 namespace Spatie\LaravelData\Support\Factories;
 
+use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionProperty;
-use Spatie\LaravelData\Attributes\AutoLazy;
 use Spatie\LaravelData\Attributes\Computed;
 use Spatie\LaravelData\Attributes\GetsCast;
 use Spatie\LaravelData\Attributes\Hidden;
@@ -15,7 +15,6 @@ use Spatie\LaravelData\Mappers\NameMapper;
 use Spatie\LaravelData\Optional;
 use Spatie\LaravelData\Resolvers\NameMappersResolver;
 use Spatie\LaravelData\Support\Annotations\DataIterableAnnotation;
-use Spatie\LaravelData\Support\AttributeCollection;
 use Spatie\LaravelData\Support\DataProperty;
 
 class DataPropertyFactory
@@ -33,17 +32,10 @@ class DataPropertyFactory
         ?NameMapper $classInputNameMapper = null,
         ?NameMapper $classOutputNameMapper = null,
         ?DataIterableAnnotation $classDefinedDataIterableAnnotation = null,
-        ?AutoLazy $classAutoLazy = null,
     ): DataProperty {
-        $attributes = AttributeCollection::makeFromReflectionAttributes($reflectionProperty->getAttributes());
-
-        $type = $this->typeFactory->buildProperty(
-            $reflectionProperty->getType(),
-            $reflectionClass,
-            $reflectionProperty,
-            $attributes,
-            $classDefinedDataIterableAnnotation
-        );
+        $attributes = collect($reflectionProperty->getAttributes())
+            ->filter(fn (ReflectionAttribute $reflectionAttribute) => class_exists($reflectionAttribute->getName()))
+            ->map(fn (ReflectionAttribute $reflectionAttribute) => $reflectionAttribute->newInstance());
 
         $mappers = NameMappersResolver::create()->execute($attributes);
 
@@ -59,11 +51,17 @@ class DataPropertyFactory
             default => null,
         };
 
-        $computed = $attributes->hasAttribute(Computed::class);
+        $computed = $attributes->contains(
+            fn (object $attribute) => $attribute instanceof Computed
+        );
 
-        $hidden = $attributes->hasAttribute(Hidden::class);
+        $hidden = $attributes->contains(
+            fn (object $attribute) => $attribute instanceof Hidden
+        );
 
-        $validate = ! $computed && ! $attributes->hasAttribute(WithoutValidation::class);
+        $validate = ! $attributes->contains(
+            fn (object $attribute) => $attribute instanceof WithoutValidation
+        ) && ! $computed;
 
         if (! $reflectionProperty->isPromoted()) {
             $hasDefaultValue = $reflectionProperty->hasDefaultValue();
@@ -75,28 +73,25 @@ class DataPropertyFactory
             $defaultValue = null;
         }
 
-        $autoLazy = $attributes->first(
-            fn (object $attribute) => $attribute instanceof AutoLazy
-        );
-
-        if ($classAutoLazy && $type->lazyType !== null && $autoLazy === null) {
-            $autoLazy = $classAutoLazy;
-        }
-
         return new DataProperty(
             name: $reflectionProperty->name,
             className: $reflectionProperty->class,
-            type: $type,
+            type: $this->typeFactory->buildProperty(
+                $reflectionProperty->getType(),
+                $reflectionClass,
+                $reflectionProperty,
+                $attributes,
+                $classDefinedDataIterableAnnotation
+            ),
             validate: $validate,
             computed: $computed,
             hidden: $hidden,
             isPromoted: $reflectionProperty->isPromoted(),
             isReadonly: $reflectionProperty->isReadOnly(),
-            autoLazy: $autoLazy,
             hasDefaultValue: $hasDefaultValue,
             defaultValue: $defaultValue,
-            cast: $attributes->getAttribute(GetsCast::class)?->get(),
-            transformer: ($attributes->getAttribute(WithTransformer::class) ?? $attributes->getAttribute(WithCastAndTransformer::class))?->get(),
+            cast: $attributes->first(fn (object $attribute) => $attribute instanceof GetsCast)?->get(),
+            transformer: $attributes->first(fn (object $attribute) => $attribute instanceof WithTransformer || $attribute instanceof WithCastAndTransformer)?->get(),
             inputMappedName: $inputMappedName,
             outputMappedName: $outputMappedName,
             attributes: $attributes,

@@ -26,7 +26,7 @@ class GlobalTransformersCollection implements IteratorAggregate
 
     public function findTransformerForValue(mixed $value): ?Transformer
     {
-        if (! is_object($value)) {
+        if (gettype($value) !== 'object') {
             return $this->transformers[get_debug_type($value)] ?? null;
         }
 

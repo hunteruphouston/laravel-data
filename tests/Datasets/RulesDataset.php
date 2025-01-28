@@ -108,10 +108,10 @@ function fixature(
     string $exception = null
 ): array {
     return [
-        $attribute,
-        $expected,
-        $expectCreatedAttribute ?? $attribute,
-        $exception,
+        'attribute' => $attribute,
+        'expected' => $expected,
+        'expectedCreatedAttribute' => $expectCreatedAttribute ?? $attribute,
+        'exception' => $exception,
     ];
 }
 

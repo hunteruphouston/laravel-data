@@ -10,14 +10,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Enumerable;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
-use Inertia\LazyProp;
 
 use function Pest\Laravel\postJson;
 
-use Spatie\LaravelData\Attributes\AutoClosureLazy;
-use Spatie\LaravelData\Attributes\AutoInertiaLazy;
-use Spatie\LaravelData\Attributes\AutoLazy;
-use Spatie\LaravelData\Attributes\AutoWhenLoadedLazy;
 use Spatie\LaravelData\Attributes\Computed;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\Validation\Min;
@@ -27,6 +22,7 @@ use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
 use Spatie\LaravelData\Casts\Uncastable;
 use Spatie\LaravelData\Concerns\WithDeprecatedCollectionMethod;
 use Spatie\LaravelData\Contracts\DeprecatedData as DeprecatedDataContract;
+use Spatie\LaravelData\Contracts\PropertyMorphableData;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\DataPipeline;
@@ -37,8 +33,6 @@ use Spatie\LaravelData\Lazy;
 use Spatie\LaravelData\Optional;
 use Spatie\LaravelData\Support\Creation\CreationContext;
 use Spatie\LaravelData\Support\DataClass;
-use Spatie\LaravelData\Support\Lazy\ClosureLazy;
-use Spatie\LaravelData\Support\Lazy\InertiaLazy;
 use Spatie\LaravelData\Tests\Fakes\Castables\SimpleCastable;
 use Spatie\LaravelData\Tests\Fakes\Casts\ConfidentialDataCast;
 use Spatie\LaravelData\Tests\Fakes\Casts\ConfidentialDataCollectionCast;
@@ -51,14 +45,10 @@ use Spatie\LaravelData\Tests\Fakes\ComplicatedData;
 use Spatie\LaravelData\Tests\Fakes\DataCollections\CustomCursorPaginatedDataCollection;
 use Spatie\LaravelData\Tests\Fakes\DataCollections\CustomDataCollection;
 use Spatie\LaravelData\Tests\Fakes\DataCollections\CustomPaginatedDataCollection;
-use Spatie\LaravelData\Tests\Fakes\DataWithArgumentCountErrorException;
 use Spatie\LaravelData\Tests\Fakes\EnumData;
 use Spatie\LaravelData\Tests\Fakes\Enums\DummyBackedEnum;
-use Spatie\LaravelData\Tests\Fakes\FakeNestedModelData;
 use Spatie\LaravelData\Tests\Fakes\ModelData;
 use Spatie\LaravelData\Tests\Fakes\Models\DummyModel;
-use Spatie\LaravelData\Tests\Fakes\Models\FakeModel;
-use Spatie\LaravelData\Tests\Fakes\Models\FakeNestedModel;
 use Spatie\LaravelData\Tests\Fakes\MultiData;
 use Spatie\LaravelData\Tests\Fakes\NestedData;
 use Spatie\LaravelData\Tests\Fakes\NestedLazyData;
@@ -762,18 +752,6 @@ it('throws a readable exception message when the constructor fails', function (
     yield 'one param' => [['first' => 'First'], 'Could not create `Spatie\LaravelData\Tests\Fakes\MultiData`: the constructor requires 2 parameters, 1 given. Parameters given: first. Parameters missing: second.'],
 ]);
 
-it('throws a readable exception message when the ArgumentCountError exception is thrown in the constructor', function () {
-    try {
-        DataWithArgumentCountErrorException::from(['string' => 'string']);
-    } catch (ArgumentCountError $e) {
-        expect($e->getMessage())->toBe('This function expects exactly 2 arguments, 1 given.');
-        expect($e->getFile())->toContain('/tests/Fakes/DataWithArgumentCountErrorException.php');
-        expect($e->getLine())->toBe(14);
-
-        return;
-    }
-});
-
 it('throws a readable exception message when the constructor of a nested data object fails', function () {
     expect(fn () => NestedData::from([
         'simple' => [],
@@ -1251,204 +1229,121 @@ it('is possible to create a union type data collectable', function () {
     );
 })->todo();
 
-it('can be created without optional values', function () {
-    $dataClass = new class () extends Data {
-        public string $name;
-
-        public string|null|Optional $description;
-
-        public int|Optional $year = 2025;
-
-        public string|Optional $slug;
-
-    };
-
-    $data = $dataClass::factory()
-        ->withoutOptionalValues()
-        ->from([
-            'name' => 'Ruben',
-        ]);
-
-    expect($data->name)->toBe('Ruben');
-    expect($data->description)->toBeNull();
-    expect($data->year)->toBe(2025);
-    expect(isset($data->slug))->toBeFalse();
-
-    expect($data->toArray())->toMatchArray([
-        'name' => 'Ruben',
-        'description' => null,
-        'year' => 2025,
-    ]);
-});
-
-it('can create a data object with auto lazy properties', function () {
-    $dataClass = new class () extends Data {
-        #[AutoLazy]
-        public Lazy|SimpleData $data;
-
-        /** @var Lazy|Collection<int, Spatie\LaravelData\Tests\Fakes\SimpleData> */
-        #[AutoLazy]
-        public Lazy|Collection $dataCollection;
-
-        #[AutoLazy]
-        public Lazy|string $string;
-
-        #[AutoLazy]
-        public Lazy|string $overwrittenLazy;
-
-        #[AutoLazy]
-        public Optional|Lazy|string $optionalLazy;
-
-        #[AutoLazy]
-        public null|string|Lazy $nullableLazy;
-    };
-
-    $data = $dataClass::from([
-        'data' => 'Hello World',
-        'dataCollection' => ['Hello', 'World'],
-        'string' => 'Hello World',
-        'overwrittenLazy' => Lazy::create(fn () => 'Overwritten Lazy'),
-    ]);
-
-    expect($data->data)->toBeInstanceOf(Lazy::class);
-    expect($data->dataCollection)->toBeInstanceOf(Lazy::class);
-    expect($data->string)->toBeInstanceOf(Lazy::class);
-    expect($data->overwrittenLazy)->toBeInstanceOf(Lazy::class);
-    expect($data->optionalLazy)->toBeInstanceOf(Optional::class);
-    expect($data->nullableLazy)->toBeNull();
-
-    expect($data->toArray())->toBe([
-        'nullableLazy' => null,
-    ]);
-
-    expect($data->include('data', 'dataCollection', 'string', 'overwrittenLazy')->toArray())->toBe([
-        'data' => ['string' => 'Hello World'],
-        'dataCollection' => [
-            ['string' => 'Hello'],
-            ['string' => 'World'],
-        ],
-        'string' => 'Hello World',
-        'overwrittenLazy' => 'Overwritten Lazy',
-        'nullableLazy' => null,
-    ]);
-});
-
-it('can create an auto-lazy class level attribute class', function () {
-    #[AutoLazy]
-    class TestAutoLazyClassAttributeData extends Data
+describe('property-morphable creation tests', function () {
+    abstract class TestAbstractPropertyMorphableData extends Data implements PropertyMorphableData
     {
-        public Lazy|SimpleData $data;
+        public function __construct(public string $variant)
+        {
+        }
 
-        /** @var Lazy|Collection<int, Spatie\LaravelData\Tests\Fakes\SimpleData> */
-        public Lazy|Collection $dataCollection;
-
-        public Lazy|string $string;
-
-        public Lazy|string $overwrittenLazy;
-
-        public Optional|Lazy|string $optionalLazy;
-
-        public null|string|Lazy $nullableLazy;
-
-        public string $regularString;
+        public static function morph(array $properties): ?string
+        {
+            return match ($properties['variant'] ?? null) {
+                'a' => TestPropertyMorphableDataA::class,
+                'b' => TestPropertyMorphableDataB::class,
+                default => null,
+            };
+        }
     }
 
-    $data = TestAutoLazyClassAttributeData::from([
-        'data' => 'Hello World',
-        'dataCollection' => ['Hello', 'World'],
-        'string' => 'Hello World',
-        'overwrittenLazy' => Lazy::create(fn () => 'Overwritten Lazy'),
-        'regularString' => 'Hello World',
-    ]);
+    class TestPropertyMorphableDataA extends TestAbstractPropertyMorphableData
+    {
+        public function __construct(public string $a, public DummyBackedEnum $enum)
+        {
+            parent::__construct('a');
+        }
+    }
 
-    expect($data->data)->toBeInstanceOf(Lazy::class);
-    expect($data->dataCollection)->toBeInstanceOf(Lazy::class);
-    expect($data->string)->toBeInstanceOf(Lazy::class);
-    expect($data->overwrittenLazy)->toBeInstanceOf(Lazy::class);
-    expect($data->optionalLazy)->toBeInstanceOf(Optional::class);
-    expect($data->nullableLazy)->toBeNull();
-    expect($data->regularString)->toBe('Hello World');
+    class TestPropertyMorphableDataB extends TestAbstractPropertyMorphableData
+    {
+        public function __construct(public string $b)
+        {
+            parent::__construct('b');
+        }
+    }
 
-    expect($data->toArray())->toBe([
-        'nullableLazy' => null,
-        'regularString' => 'Hello World',
-    ]);
-    expect($data->include('data', 'dataCollection', 'string', 'overwrittenLazy')->toArray())->toBe([
-        'data' => ['string' => 'Hello World'],
-        'dataCollection' => [
-            ['string' => 'Hello'],
-            ['string' => 'World'],
-        ],
-        'string' => 'Hello World',
-        'overwrittenLazy' => 'Overwritten Lazy',
-        'nullableLazy' => null,
-        'regularString' => 'Hello World',
-    ]);
-});
+    it('will allow property-morphable data to be created', function () {
+        $dataA = TestAbstractPropertyMorphableData::from([
+            'variant' => 'a',
+            'a' => 'foo',
+            'enum' => 'foo',
+        ]);
 
-it('can use auto lazy to construct an inertia lazy', function () {
-    $dataClass = new class () extends Data {
-        #[AutoInertiaLazy]
-        public string|Lazy $string;
-    };
+        expect($dataA)
+            ->toBeInstanceOf(TestPropertyMorphableDataA::class)
+            ->variant->toEqual('a')
+            ->a->toEqual('foo')
+            ->enum->toEqual(DummyBackedEnum::FOO);
 
-    $data = $dataClass::from(['string' => 'Hello World']);
+        $dataB = TestAbstractPropertyMorphableData::from([
+            'variant' => 'b',
+            'b' => 'bar',
+        ]);
 
-    expect($data->string)->toBeInstanceOf(InertiaLazy::class);
-    expect($data->toArray()['string'])->toBeInstanceOf(LazyProp::class);
-});
+        expect($dataB)
+            ->toBeInstanceOf(TestPropertyMorphableDataB::class)
+            ->variant->toEqual('b')
+            ->b->toEqual('bar');
+    });
 
-it('can use auto lazy to construct a closure lazy', function () {
-    $dataClass = new class () extends Data {
-        #[AutoClosureLazy]
-        public string|Lazy $string;
-    };
+    it('will allow property-morphable data to be created from concrete', function () {
+        $dataA = TestPropertyMorphableDataA::from([
+            'a' => 'foo',
+            'enum' => 'foo',
+        ]);
 
-    $data = $dataClass::from(['string' => 'Hello World']);
+        expect($dataA)
+            ->toBeInstanceOf(TestPropertyMorphableDataA::class)
+            ->variant->toEqual('a')
+            ->a->toEqual('foo')
+            ->enum->toEqual(DummyBackedEnum::FOO);
+    });
 
-    expect($data->string)->toBeInstanceOf(ClosureLazy::class);
-    expect($data->toArray()['string'])->toBeInstanceOf(Closure::class);
-});
+    it('will allow property-morphable data to be created from a nested collection', function () {
+        class NestedPropertyMorphableData extends Data
+        {
+            public function __construct(
+                /** @var TestAbstractPropertyMorphableData[] */
+                public ?DataCollection $nestedCollection,
+            ) {
+            }
+        }
+
+        $data = NestedPropertyMorphableData::from([
+            'nestedCollection' => [
+                ['variant' => 'a', 'a' => 'foo', 'enum' => 'foo'],
+                ['variant' => 'b', 'b' => 'bar'],
+            ],
+        ]);
+
+        expect($data->nestedCollection[0])
+            ->toBeInstanceOf(TestPropertyMorphableDataA::class)
+            ->variant->toEqual('a')
+            ->a->toEqual('foo')
+            ->enum->toEqual(DummyBackedEnum::FOO);
+
+        expect($data->nestedCollection[1])
+            ->toBeInstanceOf(TestPropertyMorphableDataB::class)
+            ->variant->toEqual('b')
+            ->b->toEqual('bar');
+    });
 
 
-it('can use auto lazy to construct a when loaded lazy', function () {
-    $dataClass = new class () extends Data {
-        #[AutoWhenLoadedLazy]
-        /** @property array<int, Spatie\LaravelData\Tests\Fakes\FakeNestedModelData> */
-        public array|Lazy $fakeNestedModels;
-    };
+    it('will allow property-morphable data to be created as a collection', function () {
+        $collection = TestAbstractPropertyMorphableData::collect([
+            ['variant' => 'a', 'a' => 'foo', 'enum' => DummyBackedEnum::FOO->value],
+            ['variant' => 'b', 'b' => 'bar'],
+        ]);
 
-    $model = FakeModel::factory()
-        ->has(FakeNestedModel::factory()->count(2))
-        ->create();
+        expect($collection[0])
+            ->toBeInstanceOf(TestPropertyMorphableDataA::class)
+            ->variant->toEqual('a')
+            ->a->toEqual('foo')
+            ->enum->toEqual(DummyBackedEnum::FOO);
 
-    expect($dataClass::from($model)->all())->toBeEmpty();
-
-    $model->load('fakeNestedModels');
-
-    expect($dataClass::from($model)->all()['fakeNestedModels'])
-        ->toBeArray()
-        ->toHaveCount(2)
-        ->each()->toBeInstanceOf(FakeNestedModelData::class);
-});
-
-it('can use auto lazy to construct a when loaded lazy with a manual defined relation', function () {
-    $dataClass = new class () extends Data {
-        #[AutoWhenLoadedLazy('fakeNestedModels')]
-        /** @property array<int, Spatie\LaravelData\Tests\Fakes\FakeNestedModelData> */
-        public array|Lazy $models;
-    };
-
-    $model = FakeModel::factory()
-        ->has(FakeNestedModel::factory()->count(2))
-        ->create();
-
-    expect($dataClass::from($model)->all())->toBeEmpty();
-
-    $model->load('fakeNestedModels');
-
-    expect($dataClass::from($model)->all()['models'])
-        ->toBeArray()
-        ->toHaveCount(2)
-        ->each()->toBeInstanceOf(FakeNestedModelData::class);
+        expect($collection[1])
+            ->toBeInstanceOf(TestPropertyMorphableDataB::class)
+            ->variant->toEqual('b')
+            ->b->toEqual('bar');
+    });
 });

@@ -284,7 +284,7 @@ When mapping property names, the validation rules will be generated for the mapp
 class SongData extends Data
 {
     public function __construct(
-        #[MapInputName('song_title')]
+        #[MapFrom('song_title')]
         public string $title,
     ) {
     }

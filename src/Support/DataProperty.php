@@ -2,12 +2,12 @@
 
 namespace Spatie\LaravelData\Support;
 
-use Spatie\LaravelData\Attributes\AutoLazy;
+use Illuminate\Support\Collection;
 use Spatie\LaravelData\Casts\Cast;
 use Spatie\LaravelData\Transformers\Transformer;
 
 /**
- * @property AttributeCollection<string, object> $attributes
+ * @property Collection<string, object> $attributes
  */
 class DataProperty
 {
@@ -20,14 +20,13 @@ class DataProperty
         public readonly bool $hidden,
         public readonly bool $isPromoted,
         public readonly bool $isReadonly,
-        public readonly ?AutoLazy $autoLazy,
         public readonly bool $hasDefaultValue,
         public readonly mixed $defaultValue,
         public readonly ?Cast $cast,
         public readonly ?Transformer $transformer,
         public readonly ?string $inputMappedName,
         public readonly ?string $outputMappedName,
-        public readonly AttributeCollection $attributes,
+        public readonly Collection $attributes,
     ) {
     }
 }

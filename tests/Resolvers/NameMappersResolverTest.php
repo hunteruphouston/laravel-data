@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Collection;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Attributes\MapName;
 use Spatie\LaravelData\Attributes\MapOutputName;
@@ -8,11 +9,11 @@ use Spatie\LaravelData\Mappers\ProvidedNameMapper;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 use Spatie\LaravelData\Mappers\StudlyCaseMapper;
 use Spatie\LaravelData\Resolvers\NameMappersResolver;
-use Spatie\LaravelData\Support\AttributeCollection;
 
-function getAttributes(object $class): AttributeCollection
+function getAttributes(object $class): Collection
 {
-    return AttributeCollection::makeFromReflectionAttributes((new ReflectionProperty($class, 'property'))->getAttributes());
+    return collect((new ReflectionProperty($class, 'property'))->getAttributes())
+        ->map(fn (ReflectionAttribute $attribute) => $attribute->newInstance());
 }
 
 beforeEach(function () {

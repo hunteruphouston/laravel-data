@@ -5,9 +5,9 @@ namespace Spatie\LaravelData\Resolvers;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Spatie\LaravelData\Attributes\MergeValidationRules;
 use Spatie\LaravelData\Attributes\Validation\ArrayType;
 use Spatie\LaravelData\Attributes\Validation\Present;
+use Spatie\LaravelData\Contracts\PropertyMorphableData;
 use Spatie\LaravelData\Support\DataClass;
 use Spatie\LaravelData\Support\DataConfig;
 use Spatie\LaravelData\Support\DataProperty;
@@ -34,6 +34,17 @@ class DataValidationRulesResolver
         DataRules $dataRules
     ): array {
         $dataClass = $this->dataConfig->getDataClass($class);
+
+        if ($this->isPropertyMorphable($dataClass)) {
+            /**
+             * @var class-string<PropertyMorphableData> $class
+             */
+            $morphedClass = $class::morph(
+                $path->isRoot() ? $fullPayload : Arr::get($fullPayload, $path->get(), [])
+            );
+
+            $dataClass = $this->dataConfig->getDataClass($morphedClass ?? $class);
+        }
 
         $withoutValidationProperties = [];
 
@@ -242,21 +253,19 @@ class DataValidationRulesResolver
         );
 
         $overwrittenRules = app()->call([$class->name, 'rules'], ['context' => $validationContext]);
-        $shouldMergeRules = $class->attributes->hasAttribute(MergeValidationRules::class);
 
         foreach ($overwrittenRules as $key => $rules) {
             if (in_array($key, $withoutValidationProperties)) {
                 continue;
             }
 
-            $rules = collect(Arr::wrap($rules))
-                ->map(fn (mixed $rule) => $this->ruleDenormalizer->execute($rule, $path))
-                ->flatten()
-                ->all();
-
-            $shouldMergeRules
-                ? $dataRules->merge($path->property($key), $rules)
-                : $dataRules->add($path->property($key), $rules);
+            $dataRules->add(
+                $path->property($key),
+                collect(Arr::wrap($rules))
+                    ->map(fn (mixed $rule) => $this->ruleDenormalizer->execute($rule, $path))
+                    ->flatten()
+                    ->all()
+            );
         }
     }
 
@@ -280,5 +289,10 @@ class DataValidationRulesResolver
             $rules->all(),
             $path
         );
+    }
+
+    protected function isPropertyMorphable(DataClass $dataClass): bool
+    {
+        return $dataClass->isAbstract && $dataClass->propertyMorphable;
     }
 }

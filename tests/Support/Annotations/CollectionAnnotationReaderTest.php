@@ -21,88 +21,88 @@ it(
     }
 )->with(function () {
     yield DataCollectionWithTemplate::class => [
-         DataCollectionWithTemplate::class, // className
-         new CollectionAnnotation(type: SimpleData::class, isData: true), // expected
+        'className' => DataCollectionWithTemplate::class,
+        'expected' => new CollectionAnnotation(type: SimpleData::class, isData: true),
     ];
 
     yield DataCollectionWithoutTemplate::class => [
-         DataCollectionWithoutTemplate::class, // className
-         new CollectionAnnotation(type: SimpleData::class, isData: true), // expected
+        'className' => DataCollectionWithoutTemplate::class,
+        'expected' => new CollectionAnnotation(type: SimpleData::class, isData: true),
     ];
 
     yield DataCollectionWithCombinationType::class => [
-         DataCollectionWithCombinationType::class, // className
-         new CollectionAnnotation(type: SimpleData::class, isData: true), // expected
+        'className' => DataCollectionWithCombinationType::class,
+        'expected' => new CollectionAnnotation(type: SimpleData::class, isData: true),
     ];
 
     yield DataCollectionWithIntegerKey::class => [
-         DataCollectionWithIntegerKey::class, // className
-         new CollectionAnnotation(type: SimpleData::class, isData: true, keyType: 'int'), // expected
+        'className' => DataCollectionWithIntegerKey::class,
+        'expected' => new CollectionAnnotation(type: SimpleData::class, isData: true, keyType: 'int'),
     ];
 
     yield DataCollectionWithCombinationKey::class => [
-         DataCollectionWithCombinationKey::class, // className
-         new CollectionAnnotation(type: SimpleData::class, isData: true, keyType: 'int'), // expected
+        'className' => DataCollectionWithCombinationKey::class,
+        'expected' => new CollectionAnnotation(type: SimpleData::class, isData: true, keyType: 'int'),
     ];
 
     yield DataCollectionWithoutKey::class => [
-         DataCollectionWithoutKey::class, // className
-         new CollectionAnnotation(type: SimpleData::class, isData: true), // expected
+        'className' => DataCollectionWithoutKey::class,
+        'expected' => new CollectionAnnotation(type: SimpleData::class, isData: true),
     ];
 
     yield NonDataCollectionWithTemplate::class => [
-         NonDataCollectionWithTemplate::class, // className
-         new CollectionAnnotation(type: DummyBackedEnum::class, isData: false), // expected
+        'className' => NonDataCollectionWithTemplate::class,
+        'expected' => new CollectionAnnotation(type: DummyBackedEnum::class, isData: false),
     ];
 
     yield NonDataCollectionWithoutTemplate::class => [
-         NonDataCollectionWithoutTemplate::class, // className
-         new CollectionAnnotation(type: DummyBackedEnum::class, isData: false), // expected
+        'className' => NonDataCollectionWithoutTemplate::class,
+        'expected' => new CollectionAnnotation(type: DummyBackedEnum::class, isData: false),
     ];
 
     yield NonDataCollectionWithCombinationType::class => [
-         NonDataCollectionWithCombinationType::class, // className
-         new CollectionAnnotation(type: DummyBackedEnum::class, isData: false), // expected
+        'className' => NonDataCollectionWithCombinationType::class,
+        'expected' => new CollectionAnnotation(type: DummyBackedEnum::class, isData: false),
     ];
 
     yield NonDataCollectionWithIntegerKey::class => [
-         NonDataCollectionWithIntegerKey::class, // className
-         new CollectionAnnotation(type: DummyBackedEnum::class, isData: false, keyType: 'int'), // expected
+        'className' => NonDataCollectionWithIntegerKey::class,
+        'expected' => new CollectionAnnotation(type: DummyBackedEnum::class, isData: false, keyType: 'int'),
     ];
 
     yield NonDataCollectionWithCombinationKey::class => [
-         NonDataCollectionWithCombinationKey::class, // className
-         new CollectionAnnotation(type: DummyBackedEnum::class, isData: false, keyType: 'int'), // expected
+        'className' => NonDataCollectionWithCombinationKey::class,
+        'expected' => new CollectionAnnotation(type: DummyBackedEnum::class, isData: false, keyType: 'int'),
     ];
 
     yield NonDataCollectionWithoutKey::class => [
-         NonDataCollectionWithoutKey::class, // className
-         new CollectionAnnotation(type: DummyBackedEnum::class, isData: false), // expected
+        'className' => NonDataCollectionWithoutKey::class,
+        'expected' => new CollectionAnnotation(type: DummyBackedEnum::class, isData: false),
     ];
 
     yield CollectionWhoImplementsIterator::class => [
-         CollectionWhoImplementsIterator::class, // className
-         new CollectionAnnotation(type: DummyBackedEnum::class, isData: false), // expected
+        'className' => CollectionWhoImplementsIterator::class,
+        'expected' => new CollectionAnnotation(type: DummyBackedEnum::class, isData: false),
     ];
 
     yield CollectionWhoImplementsIteratorAggregate::class => [
-         CollectionWhoImplementsIteratorAggregate::class, // className
-         new CollectionAnnotation(type: DummyBackedEnum::class, isData: false), // expected
+        'className' => CollectionWhoImplementsIteratorAggregate::class,
+        'expected' => new CollectionAnnotation(type: DummyBackedEnum::class, isData: false),
     ];
 
     yield CollectionWhoImplementsNothing::class => [
-         CollectionWhoImplementsNothing::class, // className
-         null, // expected
+        'className' => CollectionWhoImplementsNothing::class,
+        'expected' => null,
     ];
 
     yield CollectionWithoutDocBlock::class => [
-         CollectionWithoutDocBlock::class, // className
-         null, // expected
+        'className' => CollectionWithoutDocBlock::class,
+        'expected' => null,
     ];
 
     yield CollectionWithoutType::class => [
-         CollectionWithoutType::class, // className
-         null, // expected
+        'className' => CollectionWithoutType::class,
+        'expected' => null,
     ];
 });
 

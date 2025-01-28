@@ -36,47 +36,47 @@ it('can normalize values', function ($input, $output) {
     expect((string) $normalizer)->toEqual("test:{$output}");
 })->with(function () {
     yield [
-         'Hello world',
-        'Hello world',
+        'input' => 'Hello world',
+        'output' => 'Hello world',
     ];
 
     yield [
-         42,
-        '42',
+        'input' => 42,
+        'output' => '42',
     ];
 
     yield [
-         3.14,
-        '3.14',
+        'input' => 3.14,
+        'output' => '3.14',
     ];
 
     yield [
-         true,
-        'true',
+        'input' => true,
+        'output' => 'true',
     ];
 
     yield [
-         false,
-        'false',
+        'input' => false,
+        'output' => 'false',
     ];
 
     yield [
-         ['a', 'b', 'c'],
-        'a,b,c',
+        'input' => ['a', 'b', 'c'],
+        'output' => 'a,b,c',
     ];
 
     yield [
-         CarbonImmutable::create(2020, 05, 16, 0, 0, 0, new DateTimeZone('Europe/Brussels')),
-        '2020-05-16T00:00:00+02:00',
+        'input' => CarbonImmutable::create(2020, 05, 16, 0, 0, 0, new DateTimeZone('Europe/Brussels')),
+        'output' => '2020-05-16T00:00:00+02:00',
     ];
 
     yield [
-         DummyBackedEnum::FOO,
-        'foo',
+        'input' => DummyBackedEnum::FOO,
+        'output' => 'foo',
     ];
 
     yield [
-         [DummyBackedEnum::FOO, DummyBackedEnum::BOO],
-        'foo,boo',
+        'input' => [DummyBackedEnum::FOO, DummyBackedEnum::BOO],
+        'output' => 'foo,boo',
     ];
 });

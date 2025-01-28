@@ -1023,45 +1023,45 @@ it('can define permanent partials using function call', function (
     expect($data->toArray())->toBe($expectedPartialPayload);
 })->with(function () {
     yield [
-        new LazyData(
+        'data' => new LazyData(
             Lazy::create(fn () => 'Rick Astley'),
-        ), // data
-        fn (LazyData $data) => $data->include('name'), // temporaryPartial
-        fn (LazyData $data) => $data->includePermanently('name'), // permanentPartial
-        [], // expectedFullPayload
-        ['name' => 'Rick Astley'], // expectedPartialPayload
+        ),
+        'temporaryPartial' => fn (LazyData $data) => $data->include('name'),
+        'permanentPartial' => fn (LazyData $data) => $data->includePermanently('name'),
+        'expectedFullPayload' => [],
+        'expectedPartialPayload' => ['name' => 'Rick Astley'],
     ];
 
     yield [
-        new LazyData(
+        'data' => new LazyData(
             Lazy::create(fn () => 'Rick Astley')->defaultIncluded(),
-        ), // data
-        fn (LazyData $data) => $data->exclude('name'), // temporaryPartial
-        fn (LazyData $data) => $data->excludePermanently('name'), // permanentPartial
-        ['name' => 'Rick Astley'], // expectedFullPayload
-        [], // expectedPartialPayload
+        ),
+        'temporaryPartial' => fn (LazyData $data) => $data->exclude('name'),
+        'permanentPartial' => fn (LazyData $data) => $data->excludePermanently('name'),
+        'expectedFullPayload' => ['name' => 'Rick Astley'],
+        'expectedPartialPayload' => [],
     ];
 
     yield [
-        new MultiData(
+        'data' => new MultiData(
             'Rick Astley',
-            'Never gonna give you up', // data
+            'Never gonna give you up',
         ),
-        fn (MultiData $data) => $data->only('first'), // temporaryPartial
-        fn (MultiData $data) => $data->onlyPermanently('first'), // permanentPartial
-        ['first' => 'Rick Astley', 'second' => 'Never gonna give you up'], // expectedFullPayload
-        ['first' => 'Rick Astley'], // expectedPartialPayload
+        'temporaryPartial' => fn (MultiData $data) => $data->only('first'),
+        'permanentPartial' => fn (MultiData $data) => $data->onlyPermanently('first'),
+        'expectedFullPayload' => ['first' => 'Rick Astley', 'second' => 'Never gonna give you up'],
+        'expectedPartialPayload' => ['first' => 'Rick Astley'],
     ];
 
     yield [
-        new MultiData(
+        'data' => new MultiData(
             'Rick Astley',
-            'Never gonna give you up', // data
+            'Never gonna give you up',
         ),
-        fn (MultiData $data) => $data->except('first'), // temporaryPartial
-        fn (MultiData $data) => $data->exceptPermanently('first'), // permanentPartial
-        ['first' => 'Rick Astley', 'second' => 'Never gonna give you up'], // expectedFullPayload
-        ['second' => 'Never gonna give you up'], // expectedPartialPayload
+        'temporaryPartial' => fn (MultiData $data) => $data->except('first'),
+        'permanentPartial' => fn (MultiData $data) => $data->exceptPermanently('first'),
+        'expectedFullPayload' => ['first' => 'Rick Astley', 'second' => 'Never gonna give you up'],
+        'expectedPartialPayload' => ['second' => 'Never gonna give you up'],
     ];
 });
 
@@ -1185,183 +1185,183 @@ it('will check if partials are valid as request partials', function (
     expect($data->toResponse($request)->getData(assoc: true))->toEqual($expectedResponse);
 })->with(function () {
     yield 'disallowed property inclusion' => [
-        [], // lazyDataAllowedIncludes
-        [], // dataAllowedIncludes
-        'property', // includes
-        PartialsCollection::create(), // expectedPartials
-        [], // expectedResponse
+        'lazyDataAllowedIncludes' => [],
+        'dataAllowedIncludes' => [],
+        'includes' => 'property',
+        'expectedPartials' => PartialsCollection::create(),
+        'expectedResponse' => [],
     ];
 
     yield 'allowed property inclusion' => [
-        [], // lazyDataAllowedIncludes
-        ['property'], // dataAllowedIncludes
-        'property', // includes
-        PartialsCollection::create(
+        'lazyDataAllowedIncludes' => [],
+        'dataAllowedIncludes' => ['property'],
+        'includes' => 'property',
+        'expectedPartials' => PartialsCollection::create(
             Partial::create('property'),
-        ),// expectedPartials
-        [
+        ),
+        'expectedResponse' => [
             'property' => 'Hello',
-        ],// expectedResponse
+        ],
     ];
 
     yield 'allowed data property inclusion without nesting' => [
-        [], // lazyDataAllowedIncludes
-        ['nested'], // dataAllowedIncludes
-        'nested.name', // includes
-        PartialsCollection::create(
+        'lazyDataAllowedIncludes' => [],
+        'dataAllowedIncludes' => ['nested'],
+        'includes' => 'nested.name',
+        'expectedPartials' => PartialsCollection::create(
             Partial::create('nested'),
-        ),// expectedPartials
-        [
+        ),
+        'expectedResponse' => [
             'nested' => [],
-        ],// expectedResponse
+        ],
     ];
 
     yield 'allowed data property inclusion with nesting' => [
-        ['name'], // lazyDataAllowedIncludes
-        ['nested'], // dataAllowedIncludes
-        'nested.name', // includes
-        PartialsCollection::create(
+        'lazyDataAllowedIncludes' => ['name'],
+        'dataAllowedIncludes' => ['nested'],
+        'includes' => 'nested.name',
+        'expectedPartials' => PartialsCollection::create(
             Partial::create('nested.name'),
-        ),// expectedPartials
-        [
+        ),
+        'expectedResponse' => [
             'nested' => [
                 'name' => 'Hello',
             ],
-        ], // expectedResponse
+        ],
     ];
 
     yield 'allowed data collection property inclusion without nesting' => [
-        [], // lazyDataAllowedIncludes
-        ['collection'], // dataAllowedIncludes
-        'collection.name', // includes
-        PartialsCollection::create(
+        'lazyDataAllowedIncludes' => [],
+        'dataAllowedIncludes' => ['collection'],
+        'includes' => 'collection.name',
+        'expectedPartials' => PartialsCollection::create(
             Partial::create('collection'),
-        ), // expectedPartials
-        [
+        ),
+        'expectedResponse' => [
             'collection' => [
                 [],
                 [],
             ],
-        ], // expectedResponse
+        ],
     ];
 
     yield 'allowed data collection property inclusion with nesting' => [
-        ['name'], // lazyDataAllowedIncludes
-        ['collection'], // dataAllowedIncludes
-        'collection.name', // includes
-        PartialsCollection::create(
+        'lazyDataAllowedIncludes' => ['name'],
+        'dataAllowedIncludes' => ['collection'],
+        'includes' => 'collection.name',
+        'expectedPartials' => PartialsCollection::create(
             Partial::create('collection.name'),
-        ), // expectedPartials
-        [
+        ),
+        'expectedResponse' => [
             'collection' => [
                 ['name' => 'Hello'],
                 ['name' => 'World'],
             ],
-        ], // expectedResponse
+        ],
     ];
 
     yield 'allowed nested data property inclusion without defining allowed includes on nested' => [
-        null, // lazyDataAllowedIncludes
-        ['nested'], // dataAllowedIncludes
-        'nested.name', // includes
-        PartialsCollection::create(
+        'lazyDataAllowedIncludes' => null,
+        'dataAllowedIncludes' => ['nested'],
+        'includes' => 'nested.name',
+        'expectedPartials' => PartialsCollection::create(
             Partial::create('nested.name'),
-        ),  // expectedPartials
-        [
+        ),
+        'expectedResponse' => [
             'nested' => [
                 'name' => 'Hello',
             ],
-        ],  // expectedResponse
+        ],
     ];
 
     yield 'allowed all nested data property inclusion without defining allowed includes on nested' => [
-        null, // lazyDataAllowedIncludes
-        ['nested'], // dataAllowedIncludes
-        'nested.*', // includes
-        PartialsCollection::create(
+        'lazyDataAllowedIncludes' => null,
+        'dataAllowedIncludes' => ['nested'],
+        'includes' => 'nested.*',
+        'expectedPartials' => PartialsCollection::create(
             Partial::create('nested.*'),
-        ),  // expectedPartials
-        [
+        ),
+        'expectedResponse' => [
             'nested' => [
                 'name' => 'Hello',
             ],
-        ], // expectedResponse
+        ],
     ];
 
     yield 'disallowed all nested data property inclusion ' => [
-        [], // lazyDataAllowedIncludes
-        ['nested'], // dataAllowedIncludes
-        'nested.*', // includes
-        PartialsCollection::create(
+        'lazyDataAllowedIncludes' => [],
+        'dataAllowedIncludes' => ['nested'],
+        'includes' => 'nested.*',
+        'expectedPartials' => PartialsCollection::create(
             Partial::create('nested'),
-        ),  // expectedPartials
-        [
+        ),
+        'expectedResponse' => [
             'nested' => [],
-        ], // expectedResponse
+        ],
     ];
 
     yield 'multi property inclusion' => [
-        null, // lazyDataAllowedIncludes
-        ['nested', 'property'], // dataAllowedIncludes
-        'nested.*,property', // includes
-        PartialsCollection::create(
+        'lazyDataAllowedIncludes' => null,
+        'dataAllowedIncludes' => ['nested', 'property'],
+        'includes' => 'nested.*,property',
+        'expectedPartials' => PartialsCollection::create(
             Partial::create('nested.*'),
             Partial::create('property'),
-        ), // expectedPartials
-        [
+        ),
+        'expectedResponse' => [
             'property' => 'Hello',
             'nested' => [
                 'name' => 'Hello',
             ],
-        ], // expectedResponse
+        ],
     ];
 
     yield 'without property inclusion' => [
-        null, // lazyDataAllowedIncludes
-        ['nested', 'property'], // dataAllowedIncludes
-        null, // includes
-        null, // expectedPartials
-        [], // expectedResponse
+        'lazyDataAllowedIncludes' => null,
+        'dataAllowedIncludes' => ['nested', 'property'],
+        'includes' => null,
+        'expectedPartials' => null,
+        'expectedResponse' => [],
     ];
 
     yield 'with invalid partial definition' => [
-        null, // lazyDataAllowedIncludes
-        null, // dataAllowedIncludes
-        '', // includes
-        PartialsCollection::create(), // expectedPartials
-        [], // expectedResponse
+        'lazyDataAllowedIncludes' => null,
+        'dataAllowedIncludes' => null,
+        'includes' => '',
+        'expectedPartials' => PartialsCollection::create(),
+        'expectedResponse' => [],
     ];
 
     yield 'with non existing field' => [
-        [], // lazyDataAllowedIncludes
-        [], // dataAllowedIncludes
-        'non-existing', // includes
-        PartialsCollection::create(), // expectedPartials
-        [], // expectedResponse
+        'lazyDataAllowedIncludes' => [],
+        'dataAllowedIncludes' => [],
+        'includes' => 'non-existing',
+        'expectedPartials' => PartialsCollection::create(),
+        'expectedResponse' => [],
     ];
 
     yield 'with non existing nested field' => [
-        [], // lazyDataAllowedIncludes
-        [], // dataAllowedIncludes
-        'non-existing.still-non-existing', // includes
-        PartialsCollection::create(), // expectedPartials
-        [], // expectedResponse
+        'lazyDataAllowedIncludes' => [],
+        'dataAllowedIncludes' => [],
+        'includes' => 'non-existing.still-non-existing',
+        'expectedPartials' => PartialsCollection::create(),
+        'expectedResponse' => [],
     ];
 
     yield 'with non allowed nested field' => [
-        [], // lazyDataAllowedIncludes
-        [], // dataAllowedIncludes
-        'nested.name', // includes
-        PartialsCollection::create(), // expectedPartials
-        [], // expectedResponse
+        'lazyDataAllowedIncludes' => [],
+        'dataAllowedIncludes' => [],
+        'includes' => 'nested.name',
+        'expectedPartials' => PartialsCollection::create(),
+        'expectedResponse' => [],
     ];
 
     yield 'with non allowed nested all' => [
-        [], // lazyDataAllowedIncludes
-        [], // dataAllowedIncludes
-        'nested.*', // includes
-        PartialsCollection::create(), // expectedPartials
-        [], // expectedResponse
+        'lazyDataAllowedIncludes' => [],
+        'dataAllowedIncludes' => [],
+        'includes' => 'nested.*',
+        'expectedPartials' => PartialsCollection::create(),
+        'expectedResponse' => [],
     ];
 });
 
@@ -1406,13 +1406,13 @@ it('handles parsing includes from request in different formats', function (array
     expect($data)->toHaveKeys($expected);
 })->with(function () {
     yield 'input as array' => [
-         ['include' => ['artist', 'name']], // input
-         ['artist', 'name'],  // expected
+        'input' => ['include' => ['artist', 'name']],
+        'expected' => ['artist', 'name'],
     ];
 
     yield 'input as comma separated' => [
-         ['include' => 'artist,name'], // input
-         ['artist', 'name'],  // expected
+        'input' => ['include' => 'artist,name'],
+        'expected' => ['artist', 'name'],
     ];
 });
 

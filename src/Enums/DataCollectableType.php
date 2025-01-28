@@ -2,11 +2,11 @@
 
 namespace Spatie\LaravelData\Enums;
 
-enum DataCollectableType: string
+enum DataCollectableType
 {
-    case Default = 'Default';
-    case Array = 'Array';
-    case Collection = 'Collection';
-    case Paginated = 'Paginated';
-    case CursorPaginated = 'CursorPaginated';
+    case Default;
+    case Array;
+    case Collection;
+    case Paginated;
+    case CursorPaginated;
 }

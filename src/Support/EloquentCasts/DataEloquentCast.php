@@ -74,6 +74,7 @@ class DataEloquentCast implements CastsAttributes
                 'data' => json_decode($value->toJson(), associative: true, flags: JSON_THROW_ON_ERROR),
             ])
             : $value->toJson();
+        ;
 
         if (in_array('encrypted', $this->arguments)) {
             return Crypt::encryptString($value);
@@ -84,6 +85,8 @@ class DataEloquentCast implements CastsAttributes
 
     protected function isAbstractClassCast(): bool
     {
-        return $this->dataConfig->getDataClass($this->dataClass)->isAbstract;
+        $dataClass = $this->dataConfig->getDataClass($this->dataClass);
+
+        return $dataClass->isAbstract && ! $dataClass->propertyMorphable;
     }
 }

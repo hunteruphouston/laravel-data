@@ -53,7 +53,9 @@ class DataTypeScriptTransformer extends DtoTransformer
     ): string {
         $dataClass = app(DataConfig::class)->getDataClass($class->getName());
 
-        $isOptional = $dataClass->attributes->hasAttribute(TypeScriptOptional::class);
+        $isOptional = $dataClass->attributes->contains(
+            fn (object $attribute) => $attribute instanceof TypeScriptOptional
+        );
 
         return array_reduce(
             $this->resolveProperties($class),
@@ -74,7 +76,9 @@ class DataTypeScriptTransformer extends DtoTransformer
                 }
 
                 $isOptional = $isOptional
-                    || $dataProperty->attributes->hasAttribute(TypeScriptOptional::class)
+                    || $dataProperty->attributes->contains(
+                        fn (object $attribute) => $attribute instanceof TypeScriptOptional
+                    )
                     || ($dataProperty->type->lazyType && $dataProperty->type->lazyType !== ClosureLazy::class)
                     || $dataProperty->type->isOptional
                     || ($dataProperty->type->isNullable && $this->config->shouldConsiderNullAsOptional());

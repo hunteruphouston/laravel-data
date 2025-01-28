@@ -34,7 +34,7 @@ class EmptyDataResolver
         return $payload;
     }
 
-    protected function getValueForProperty(DataProperty $property): ?array
+    protected function getValueForProperty(DataProperty $property): mixed
     {
         $propertyType = $property->type;
 

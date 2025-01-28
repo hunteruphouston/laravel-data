@@ -151,6 +151,10 @@ class RequestQueryStringPartialsResolver
 
         $outputMappedProperties = $dataClass->outputMappedProperties->resolve();
 
-        return $outputMappedProperties[$field] ?? null;
+        if (array_key_exists($field, $outputMappedProperties)) {
+            return $outputMappedProperties[$field];
+        }
+
+        return null;
     }
 }

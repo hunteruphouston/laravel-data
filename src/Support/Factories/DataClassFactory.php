@@ -3,14 +3,15 @@
 namespace Spatie\LaravelData\Support\Factories;
 
 use Illuminate\Support\Collection;
+use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionParameter;
 use ReflectionProperty;
-use Spatie\LaravelData\Attributes\AutoLazy;
 use Spatie\LaravelData\Contracts\AppendableData;
 use Spatie\LaravelData\Contracts\EmptyData;
 use Spatie\LaravelData\Contracts\IncludeableData;
+use Spatie\LaravelData\Contracts\PropertyMorphableData;
 use Spatie\LaravelData\Contracts\ResponsableData;
 use Spatie\LaravelData\Contracts\TransformableData;
 use Spatie\LaravelData\Contracts\ValidateableData;
@@ -20,7 +21,6 @@ use Spatie\LaravelData\Enums\DataTypeKind;
 use Spatie\LaravelData\Mappers\ProvidedNameMapper;
 use Spatie\LaravelData\Resolvers\NameMappersResolver;
 use Spatie\LaravelData\Support\Annotations\DataIterableAnnotationReader;
-use Spatie\LaravelData\Support\AttributeCollection;
 use Spatie\LaravelData\Support\DataClass;
 use Spatie\LaravelData\Support\DataProperty;
 use Spatie\LaravelData\Support\LazyDataStructureProperty;
@@ -33,6 +33,7 @@ class DataClassFactory
         protected DataIterableAnnotationReader $iterableAnnotationReader,
     ) {
     }
+
 
     public function build(ReflectionClass $reflectionClass): DataClass
     {
@@ -54,16 +55,11 @@ class DataClassFactory
             );
         }
 
-        $autoLazy = $attributes->first(
-            fn (object $attribute) => $attribute instanceof AutoLazy
-        );
-
         $properties = $this->resolveProperties(
             $reflectionClass,
             $constructorReflectionMethod,
             NameMappersResolver::create(ignoredMappers: [ProvidedNameMapper::class])->execute($attributes),
             $dataIterablePropertyAnnotations,
-            $autoLazy
         );
 
         $responsable = $reflectionClass->implementsInterface(ResponsableData::class);
@@ -87,6 +83,7 @@ class DataClassFactory
             constructorMethod: $constructor,
             isReadonly: method_exists($reflectionClass, 'isReadOnly') && $reflectionClass->isReadOnly(),
             isAbstract: $reflectionClass->isAbstract(),
+            propertyMorphable: $reflectionClass->implementsInterface(PropertyMorphableData::class),
             appendable: $reflectionClass->implementsInterface(AppendableData::class),
             includeable: $reflectionClass->implementsInterface(IncludeableData::class),
             responsable: $responsable,
@@ -105,24 +102,20 @@ class DataClassFactory
         );
     }
 
-    private function resolveRecursiveAttributes(ReflectionClass $reflectionClass): array
-    {
-
-        $attributes = $reflectionClass->getAttributes();
+    protected function resolveAttributes(
+        ReflectionClass $reflectionClass
+    ): Collection {
+        $attributes = collect($reflectionClass->getAttributes())
+            ->filter(fn (ReflectionAttribute $reflectionAttribute) => class_exists($reflectionAttribute->getName()))
+            ->map(fn (ReflectionAttribute $reflectionAttribute) => $reflectionAttribute->newInstance());
 
         $parent = $reflectionClass->getParentClass();
 
         if ($parent !== false) {
-            $attributes = array_merge($attributes, $this->resolveRecursiveAttributes($parent));
+            $attributes = $attributes->merge(static::resolveAttributes($parent));
         }
 
         return $attributes;
-    }
-
-    protected function resolveAttributes(
-        ReflectionClass $reflectionClass
-    ): AttributeCollection {
-        return AttributeCollection::makeFromReflectionAttributes($this->resolveRecursiveAttributes($reflectionClass));
     }
 
     protected function resolveMethods(
@@ -145,7 +138,6 @@ class DataClassFactory
         ?ReflectionMethod $constructorReflectionMethod,
         array $mappers,
         array $dataIterablePropertyAnnotations,
-        ?AutoLazy $autoLazy
     ): Collection {
         $defaultValues = $this->resolveDefaultValues($reflectionClass, $constructorReflectionMethod);
 
@@ -161,7 +153,6 @@ class DataClassFactory
                     $mappers['inputNameMapper'],
                     $mappers['outputNameMapper'],
                     $dataIterablePropertyAnnotations[$property->getName()] ?? null,
-                    classAutoLazy: $autoLazy
                 ),
             ]);
     }

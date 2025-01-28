@@ -19,22 +19,22 @@ test(
     }
 )->with(function () {
     yield 'min length set to 42' => [
-        fn () => ValidationPassword::defaults(fn () => ValidationPassword::min(42)),
-        [
+        'setDefaults' => fn () => ValidationPassword::defaults(fn () => ValidationPassword::min(42)),
+        'expectedConfig' => [
             'min' => 42,
         ],
     ];
     //
     yield 'unconfigured' => [
-        fn () => ValidationPath::create(),
-        [
+        'setDefaults' => fn () => ValidationPath::create(),
+        'expectedConfig' => [
             'min' => 8,
         ],
     ];
 
     yield 'uncompromised' => [
-        fn () => ValidationPassword::defaults(fn () => ValidationPassword::min(69)->uncompromised(7)),
-        [
+        'setDefaults' => fn () => ValidationPassword::defaults(fn () => ValidationPassword::min(69)->uncompromised(7)),
+        'expectedConfig' => [
             'min' => 69,
             'uncompromised' => true,
             'compromisedThreshold' => 7,

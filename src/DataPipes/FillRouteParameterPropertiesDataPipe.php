@@ -4,13 +4,12 @@ namespace Spatie\LaravelData\DataPipes;
 
 use Illuminate\Http\Request;
 use Spatie\LaravelData\Attributes\FromRouteParameter;
+use Spatie\LaravelData\Attributes\FromRouteParameterProperty;
+use Spatie\LaravelData\Exceptions\CannotFillFromRouteParameterPropertyUsingScalarValue;
 use Spatie\LaravelData\Support\Creation\CreationContext;
 use Spatie\LaravelData\Support\DataClass;
-use Spatie\LaravelData\Support\Skipped;
+use Spatie\LaravelData\Support\DataProperty;
 
-/**
- * @deprecated Use InjectPropertyValuesPipe instead
- */
 class FillRouteParameterPropertiesDataPipe implements DataPipe
 {
     public function handle(
@@ -24,7 +23,9 @@ class FillRouteParameterPropertiesDataPipe implements DataPipe
         }
 
         foreach ($class->properties as $dataProperty) {
-            $attribute = $dataProperty->attributes->getAttribute(FromRouteParameter::class);
+            $attribute = $dataProperty->attributes->first(
+                fn (object $attribute) => $attribute instanceof FromRouteParameter || $attribute instanceof FromRouteParameterProperty
+            );
 
             if ($attribute === null) {
                 continue;
@@ -32,18 +33,17 @@ class FillRouteParameterPropertiesDataPipe implements DataPipe
 
             // if inputMappedName exists, use it first
             $name = $dataProperty->inputMappedName ?: $dataProperty->name;
-
-            if (! $attribute->shouldBeReplacedWhenPresentInPayload() && array_key_exists($name, $properties)) {
+            if (! $attribute->replaceWhenPresentInBody && array_key_exists($name, $properties)) {
                 continue;
             }
 
-            $value = $attribute->resolve($dataProperty, $payload, $properties, $creationContext);
+            $parameter = $payload->route($attribute->routeParameter);
 
-            if ($value === Skipped::create()) {
+            if ($parameter === null) {
                 continue;
             }
 
-            $properties[$name] = $value;
+            $properties[$name] = $this->resolveValue($dataProperty, $attribute, $parameter);
 
             // keep the original property name
             if ($name !== $dataProperty->name) {
@@ -52,5 +52,21 @@ class FillRouteParameterPropertiesDataPipe implements DataPipe
         }
 
         return $properties;
+    }
+
+    protected function resolveValue(
+        DataProperty $dataProperty,
+        FromRouteParameter|FromRouteParameterProperty $attribute,
+        mixed $parameter,
+    ): mixed {
+        if ($attribute instanceof FromRouteParameter) {
+            return $parameter;
+        }
+
+        if (is_scalar($parameter)) {
+            throw CannotFillFromRouteParameterPropertyUsingScalarValue::create($dataProperty, $attribute, $parameter);
+        }
+
+        return data_get($parameter, $attribute->property ?? $dataProperty->name);
     }
 }

@@ -24,7 +24,7 @@ class AttributesRuleInferrer implements RuleInferrer
     ): PropertyRules {
         $property
             ->attributes
-            ->getAttributes(ValidationRule::class)
+            ->filter(fn (object $attribute) => $attribute instanceof ValidationRule)
             ->each(function (ValidationRule $rule) use ($rules) {
                 if ($rule instanceof Present && $rules->hasType(RequiringRule::class)) {
                     $rules->removeType(RequiringRule::class);

@@ -747,74 +747,74 @@ it(
     }
 )->with(function () {
     yield 'no type' => [
-         new class () {  // class
-             public $property;
-         },
-        [], // expected
+        'class' => new class () {
+            public $property;
+        },
+        'expected' => [],
     ];
 
     yield 'mixed' => [
-         new class () {  // class
-             public mixed $property;
-         },
-        [], // expected
+        'class' => new class () {
+            public mixed $property;
+        },
+        'expected' => [],
     ];
 
     yield 'single' => [
-         new class () {  // class
-             public string $property;
-         },
-        ['string' => []], // expected
+        'class' => new class () {
+            public string $property;
+        },
+        'expected' => ['string' => []],
     ];
 
     yield 'multi' => [
-         new class () {  // class
-             public string|int|bool|float|array $property;
-         },
-        [
-             'string' => [],
-             'int' => [],
-             'bool' => [],
-             'float' => [],
-             'array' => [],
-         ], // expected
+        'class' => new class () {
+            public string|int|bool|float|array $property;
+        },
+        'expected' => [
+            'string' => [],
+            'int' => [],
+            'bool' => [],
+            'float' => [],
+            'array' => [],
+        ],
     ];
 
     yield 'data' => [
-         new class () {  // class
-             public SimpleData $property;
-         },
-        [
-             SimpleData::class => [
-                 Data::class,
-                 JsonSerializable::class,
-                 Castable::class,
-                 Jsonable::class,
-                 Responsable::class,
-                 Arrayable::class,
-                 AppendableData::class,
-                 ContextableData::class,
-                 BaseData::class,
-                 IncludeableData::class,
-                 ResponsableData::class,
-                 TransformableData::class,
-                 ValidateableData::class,
-                 WrappableData::class,
-                 EmptyData::class,
-             ],
-         ], // expected
+        'class' => new class () {
+            public SimpleData $property;
+        },
+        'expected' => [
+            SimpleData::class => [
+                Data::class,
+                JsonSerializable::class,
+                Castable::class,
+                Jsonable::class,
+                Responsable::class,
+                Arrayable::class,
+                AppendableData::class,
+                ContextableData::class,
+                BaseData::class,
+                IncludeableData::class,
+                ResponsableData::class,
+                TransformableData::class,
+                ValidateableData::class,
+                WrappableData::class,
+                EmptyData::class,
+            ],
+        ],
     ];
 
     yield 'enum' => [
-         new class () {  // class
-             public DummyBackedEnum $property;
-         },
-        [
-             DummyBackedEnum::class => [
-                 UnitEnum::class,
-                 BackedEnum::class,
-             ],
-         ], // expected
+        'class' => new class () {
+            public DummyBackedEnum $property;
+        },
+        'expected' => [
+            DummyBackedEnum::class => [
+                UnitEnum::class,
+                BackedEnum::class,
+            ],
+        ],
     ];
 });
 
@@ -827,147 +827,147 @@ it(
     // Base types
 
     yield [
-        new class () {
+        'class' => new class () {
             public $property;
         },
-        'string',
-        true,
+        'type' => 'string',
+        'accepts' => true,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public mixed $property;
         },
-        'string',
-        true,
+        'type' => 'string',
+        'accepts' => true,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public string $property;
         },
-        'string',
-        true,
+        'type' => 'string',
+        'accepts' => true,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public bool $property;
         },
-        'bool',
-        true,
+        'type' => 'bool',
+        'accepts' => true,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public int $property;
         },
-        'int',
-        true,
+        'type' => 'int',
+        'accepts' => true,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public float $property;
         },
-        'float',
-        true,
+        'type' => 'float',
+        'accepts' => true,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public array $property;
         },
-        'array',
-        true,
+        'type' => 'array',
+        'accepts' => true,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public string $property;
         },
-        'array',
-        false,
+        'type' => 'array',
+        'accepts' => false,
     ];
 
     // Objects
 
     yield [
-        new class () {
+        'class' => new class () {
             public SimpleData $property;
         },
-        SimpleData::class,
-        true,
+        'type' => SimpleData::class,
+        'accepts' => true,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public SimpleData $property;
         },
-        ComplicatedData::class,
-        false,
+        'type' => ComplicatedData::class,
+        'accepts' => false,
     ];
 
     // Objects with inheritance
 
     yield 'simple inheritance' => [
-        new class () {
+        'class' => new class () {
             public Data $property;
         },
-        SimpleData::class,
-        true,
+        'type' => SimpleData::class,
+        'accepts' => true,
     ];
 
     yield 'reversed inheritance' => [
-        new class () {
+        'class' => new class () {
             public SimpleData $property;
         },
-        Data::class,
-        false,
+        'type' => Data::class,
+        'accepts' => false,
     ];
 
     yield 'false inheritance' => [
-        new class () {
+        'class' => new class () {
             public Model $property;
         },
-        SimpleData::class,
-        false,
+        'type' => SimpleData::class,
+        'accepts' => false,
     ];
 
     // Objects with interfaces
 
     yield 'simple interface implementation' => [
-        new class () {
+        'class' => new class () {
             public DateTimeInterface $property;
         },
-        DateTime::class,
-        true,
+        'type' => DateTime::class,
+        'accepts' => true,
     ];
 
     yield 'reversed interface implementation' => [
-        new class () {
+        'class' => new class () {
             public DateTime $property;
         },
-        DateTimeInterface::class,
-        false,
+        'type' => DateTimeInterface::class,
+        'accepts' => false,
     ];
 
     yield 'false interface implementation' => [
-        new class () {
+        'class' => new class () {
             public Model $property;
         },
-        DateTime::class,
-        false,
+        'type' => DateTime::class,
+        'accepts' => false,
     ];
 
     // Enums
 
     yield [
-        new class () {
+        'class' => new class () {
             public DummyBackedEnum $property;
         },
-        DummyBackedEnum::class,
-        true,
+        'type' => DummyBackedEnum::class,
+        'accepts' => true,
     ];
 });
 
@@ -978,67 +978,67 @@ it(
     }
 )->with(function () {
     yield [
-        new class () {
+        'class' => new class () {
             public ?string $property;
         },
-        null,
-        true,
+        'value' => null,
+        'accepts' => true,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public string $property;
         },
-        'Hello',
-        true,
+        'value' => 'Hello',
+        'accepts' => true,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public string $property;
         },
-        3.14,
-        false,
+        'value' => 3.14,
+        'accepts' => false,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public mixed $property;
         },
-        3.14,
-        true,
+        'value' => 3.14,
+        'accepts' => true,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public Data $property;
         },
-        new SimpleData('Hello'),
-        true,
+        'value' => new SimpleData('Hello'),
+        'accepts' => true,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public SimpleData $property;
         },
-        new SimpleData('Hello'),
-        true,
+        'value' => new SimpleData('Hello'),
+        'accepts' => true,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public SimpleData $property;
         },
-        new SimpleDataWithMappedProperty('Hello'),
-        false,
+        'value' => new SimpleDataWithMappedProperty('Hello'),
+        'accepts' => false,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public DummyBackedEnum $property;
         },
-        DummyBackedEnum::FOO,
-        true,
+        'value' => DummyBackedEnum::FOO,
+        'accepts' => true,
     ];
 });
 
@@ -1051,35 +1051,35 @@ it(
     }
 )->with(function () {
     yield [
-        new class () {
+        'class' => new class () {
             public SimpleData $property;
         },
-        SimpleData::class,
-        SimpleData::class,
+        'type' => SimpleData::class,
+        'expectedType' => SimpleData::class,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public SimpleData $property;
         },
-        Data::class,
-        SimpleData::class,
+        'type' => Data::class,
+        'expectedType' => SimpleData::class,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public DummyBackedEnum $property;
         },
-        BackedEnum::class,
-        DummyBackedEnum::class,
+        'type' => BackedEnum::class,
+        'expectedType' => DummyBackedEnum::class,
     ];
 
     yield [
-        new class () {
+        'class' => new class () {
             public SimpleData $property;
         },
-        DataCollection::class,
-        null,
+        'type' => DataCollection::class,
+        'expectedType' => null,
     ];
 });
 

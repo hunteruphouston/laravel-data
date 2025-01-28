@@ -2,12 +2,12 @@
 
 namespace Spatie\LaravelData\Resolvers;
 
+use Illuminate\Support\Collection;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Attributes\MapName;
 use Spatie\LaravelData\Attributes\MapOutputName;
 use Spatie\LaravelData\Mappers\NameMapper;
 use Spatie\LaravelData\Mappers\ProvidedNameMapper;
-use Spatie\LaravelData\Support\AttributeCollection;
 
 class NameMappersResolver
 {
@@ -21,7 +21,7 @@ class NameMappersResolver
     }
 
     public function execute(
-        AttributeCollection $attributes
+        Collection $attributes
     ): array {
         return [
             'inputNameMapper' => $this->resolveInputNameMapper($attributes),
@@ -30,10 +30,11 @@ class NameMappersResolver
     }
 
     protected function resolveInputNameMapper(
-        AttributeCollection $attributes
+        Collection $attributes
     ): ?NameMapper {
-        $mapper = $attributes->getAttribute(MapInputName::class)
-            ?? $attributes->getAttribute(MapName::class);
+        /** @var MapInputName|MapName|null $mapper */
+        $mapper = $attributes->first(fn (object $attribute) => $attribute instanceof MapInputName)
+            ?? $attributes->first(fn (object $attribute) => $attribute instanceof MapName);
 
         if ($mapper) {
             return $this->resolveMapper($mapper->input);
@@ -43,10 +44,11 @@ class NameMappersResolver
     }
 
     protected function resolveOutputNameMapper(
-        AttributeCollection $attributes
+        Collection $attributes
     ): ?NameMapper {
-        $mapper = $attributes->getAttribute(MapOutputName::class)
-            ?? $attributes->getAttribute(MapName::class);
+        /** @var MapOutputName|MapName|null $mapper */
+        $mapper = $attributes->first(fn (object $attribute) => $attribute instanceof MapOutputName)
+            ?? $attributes->first(fn (object $attribute) => $attribute instanceof MapName);
 
         if ($mapper) {
             return $this->resolveMapper($mapper->output);

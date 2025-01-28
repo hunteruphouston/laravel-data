@@ -15,7 +15,7 @@ class DataConfig
         $dataClasses = [];
 
         $ruleInferrers = array_map(
-            app(...),
+            fn (string $ruleInferrerClass) => app($ruleInferrerClass),
             $config['rule_inferrers'] ?? []
         );
 

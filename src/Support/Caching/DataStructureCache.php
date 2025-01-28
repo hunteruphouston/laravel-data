@@ -27,7 +27,9 @@ class DataStructureCache
         /** @var ?CachedDataConfig $cachedConfig */
         $cachedConfig = $this->get('config');
 
-        $cachedConfig?->setCache($this);
+        if ($cachedConfig) {
+            $cachedConfig->setCache($this);
+        }
 
         return $cachedConfig;
     }

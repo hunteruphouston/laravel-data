@@ -40,28 +40,7 @@ class CastPropertiesDataPipe implements DataPipe
                 continue;
             }
 
-            if ($dataProperty->autoLazy) {
-                $properties[$name] = $dataProperty->autoLazy->build(
-                    fn (mixed $value) => $this->cast(
-                        $dataProperty,
-                        $value,
-                        $properties,
-                        $creationContext
-                    ),
-                    $payload,
-                    $dataProperty,
-                    $value
-                );
-
-                continue;
-            }
-
-            $properties[$name] = $this->cast(
-                $dataProperty,
-                $value,
-                $properties,
-                $creationContext
-            );
+            $properties[$name] = $this->cast($dataProperty, $value, $properties, $creationContext);
         }
 
         return $properties;
@@ -150,7 +129,7 @@ class CastPropertiesDataPipe implements DataPipe
 
     protected function shouldBeCasted(DataProperty $property, mixed $value): bool
     {
-        if (! is_object($value)) {
+        if (gettype($value) !== 'object') {
             return true;
         }
 
