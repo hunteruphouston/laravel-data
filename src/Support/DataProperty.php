@@ -29,7 +29,6 @@ class DataProperty
         public readonly ?string $inputMappedName,
         public readonly ?string $outputMappedName,
         public readonly Collection $attributes,
-        public readonly bool $isForMorph,
     ) {
     }
 }

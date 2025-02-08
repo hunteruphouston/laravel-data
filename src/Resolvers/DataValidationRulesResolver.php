@@ -8,14 +8,10 @@ use Illuminate\Validation\Rule;
 use Spatie\LaravelData\Attributes\MergeValidationRules;
 use Spatie\LaravelData\Attributes\Validation\ArrayType;
 use Spatie\LaravelData\Attributes\Validation\Present;
-use Spatie\LaravelData\Contracts\BaseData;
-use Spatie\LaravelData\Contracts\PropertyMorphableData;
-use Spatie\LaravelData\Support\Creation\CreationContextFactory;
 use Spatie\LaravelData\Support\DataClass;
 use Spatie\LaravelData\Support\DataConfig;
 use Spatie\LaravelData\Support\DataProperty;
 use Spatie\LaravelData\Support\Validation\DataRules;
-use Spatie\LaravelData\Support\Validation\EnsurePropertyMorphable;
 use Spatie\LaravelData\Support\Validation\PropertyRules;
 use Spatie\LaravelData\Support\Validation\RuleDenormalizer;
 use Spatie\LaravelData\Support\Validation\RuleNormalizer;
@@ -38,11 +34,6 @@ class DataValidationRulesResolver
         DataRules $dataRules
     ): array {
         $dataClass = $this->dataConfig->getDataClass($class);
-        $dataClass = $this->propertyMorphableDataClass(
-            $dataClass,
-            $fullPayload,
-            $path
-        ) ?? $dataClass;
 
         $withoutValidationProperties = [];
 
@@ -74,10 +65,6 @@ class DataValidationRulesResolver
                 $path,
             );
 
-            if ($dataProperty->isForMorph) {
-                $rules[] = new EnsurePropertyMorphable($dataClass);
-            }
-
             $dataRules->add($propertyPath, $rules);
         }
 
@@ -90,46 +77,6 @@ class DataValidationRulesResolver
         );
 
         return $dataRules->rules;
-    }
-
-    protected function propertyMorphableDataClass(
-        DataClass $dataClass,
-        array $fullPayload,
-        ValidationPath $path
-    ): ?DataClass {
-        if (! $dataClass->propertyMorphable) {
-            return null;
-        }
-
-        /**
-         * @var class-string<PropertyMorphableData&BaseData> $class
-         */
-        $class = $dataClass->name;
-        $creationContext = CreationContextFactory::createFromConfig($class)->get();
-        $pipeline = $this->dataConfig->getResolvedDataPipeline($class);
-
-        try {
-            // Attempt to cast properties
-            $properties = $pipeline->execute(
-                $path->isRoot() ? $fullPayload : Arr::get($fullPayload, $path->get(), []),
-                $creationContext
-            );
-        } catch (\Throwable $exception) {
-            return null;
-        }
-
-        // Restrict to only morphable properties
-        $properties = $dataClass->propertiesForMorph($properties);
-        if ($properties === null) {
-            return null;
-        }
-
-        $morphedClass = $class::morph($properties);
-        if ($morphedClass === null) {
-            return null;
-        }
-
-        return $this->dataConfig->getDataClass($morphedClass);
     }
 
     protected function shouldSkipPropertyValidation(
@@ -335,10 +282,5 @@ class DataValidationRulesResolver
             $rules->all(),
             $path
         );
-    }
-
-    protected function isPropertyMorphable(DataClass $dataClass): bool
-    {
-        return $dataClass->isAbstract && $dataClass->propertyMorphable;
     }
 }
