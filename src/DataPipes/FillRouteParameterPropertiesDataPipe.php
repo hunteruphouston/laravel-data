@@ -24,7 +24,10 @@ class FillRouteParameterPropertiesDataPipe implements DataPipe
         }
 
         foreach ($class->properties as $dataProperty) {
-            $attribute = $dataProperty->attributes->first(FromRouteParameter::class);
+            /** @var FromRouteParameter|null $attribute */
+            $attribute = $dataProperty->attributes->first(
+                fn (object $attribute) => $attribute instanceof FromRouteParameter
+            );
 
             if ($attribute === null) {
                 continue;

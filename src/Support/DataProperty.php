@@ -2,12 +2,13 @@
 
 namespace Spatie\LaravelData\Support;
 
+use Illuminate\Support\Collection;
 use Spatie\LaravelData\Attributes\AutoLazy;
 use Spatie\LaravelData\Casts\Cast;
 use Spatie\LaravelData\Transformers\Transformer;
 
 /**
- * @property DataAttributesCollection<string, object> $attributes
+ * @property Collection<string, object> $attributes
  */
 class DataProperty
 {
@@ -27,7 +28,7 @@ class DataProperty
         public readonly ?Transformer $transformer,
         public readonly ?string $inputMappedName,
         public readonly ?string $outputMappedName,
-        public readonly DataAttributesCollection $attributes,
+        public readonly Collection $attributes,
     ) {
     }
 }

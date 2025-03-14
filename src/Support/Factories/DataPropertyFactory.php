@@ -2,6 +2,7 @@
 
 namespace Spatie\LaravelData\Support\Factories;
 
+use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionProperty;
 use Spatie\LaravelData\Attributes\AutoLazy;
@@ -34,7 +35,9 @@ class DataPropertyFactory
         ?DataIterableAnnotation $classDefinedDataIterableAnnotation = null,
         ?AutoLazy $classAutoLazy = null,
     ): DataProperty {
-        $attributes = DataAttributesCollectionFactory::buildFromReflectionProperty($reflectionProperty);
+        $attributes = collect($reflectionProperty->getAttributes())
+            ->filter(fn (ReflectionAttribute $reflectionAttribute) => class_exists($reflectionAttribute->getName()))
+            ->map(fn (ReflectionAttribute $reflectionAttribute) => $reflectionAttribute->newInstance());
 
         $type = $this->typeFactory->buildProperty(
             $reflectionProperty->getType(),
@@ -58,6 +61,18 @@ class DataPropertyFactory
             default => null,
         };
 
+        $computed = $attributes->contains(
+            fn (object $attribute) => $attribute instanceof Computed
+        );
+
+        $hidden = $attributes->contains(
+            fn (object $attribute) => $attribute instanceof Hidden
+        );
+
+        $validate = ! $attributes->contains(
+            fn (object $attribute) => $attribute instanceof WithoutValidation
+        ) && ! $computed;
+
         if (! $reflectionProperty->isPromoted()) {
             $hasDefaultValue = $reflectionProperty->hasDefaultValue();
             $defaultValue = $reflectionProperty->getDefaultValue();
@@ -68,28 +83,28 @@ class DataPropertyFactory
             $defaultValue = null;
         }
 
-        $autoLazy = $attributes->first(AutoLazy::class);
+        $autoLazy = $attributes->first(
+            fn (object $attribute) => $attribute instanceof AutoLazy
+        );
 
         if ($classAutoLazy && $type->lazyType !== null && $autoLazy === null) {
             $autoLazy = $classAutoLazy;
         }
 
-        $computed = $attributes->has(Computed::class);
-
         return new DataProperty(
             name: $reflectionProperty->name,
             className: $reflectionProperty->class,
             type: $type,
-            validate: ! $computed && ! $attributes->has(WithoutValidation::class),
+            validate: $validate,
             computed: $computed,
-            hidden: $attributes->has(Hidden::class),
+            hidden: $hidden,
             isPromoted: $reflectionProperty->isPromoted(),
             isReadonly: $reflectionProperty->isReadOnly(),
             autoLazy: $autoLazy,
             hasDefaultValue: $hasDefaultValue,
             defaultValue: $defaultValue,
-            cast: $attributes->first(GetsCast::class)?->get(),
-            transformer: ($attributes->first(WithTransformer::class) ?? $attributes->first(WithCastAndTransformer::class))?->get(),
+            cast: $attributes->first(fn (object $attribute) => $attribute instanceof GetsCast)?->get(),
+            transformer: $attributes->first(fn (object $attribute) => $attribute instanceof WithTransformer || $attribute instanceof WithCastAndTransformer)?->get(),
             inputMappedName: $inputMappedName,
             outputMappedName: $outputMappedName,
             attributes: $attributes,

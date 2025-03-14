@@ -13,7 +13,9 @@ class InjectPropertyValuesPipe implements DataPipe
     {
         foreach ($class->properties as $dataProperty) {
             /** @var null|InjectsPropertyValue $attribute */
-            $attribute = $dataProperty->attributes->first(InjectsPropertyValue::class);
+            $attribute = $dataProperty->attributes->first(
+                fn (object $attribute) => $attribute instanceof InjectsPropertyValue
+            );
 
             if ($attribute === null) {
                 continue;

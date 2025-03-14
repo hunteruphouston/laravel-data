@@ -22,19 +22,22 @@ class AttributesRuleInferrer implements RuleInferrer
         PropertyRules $rules,
         ValidationContext $context,
     ): PropertyRules {
-        foreach ($property->attributes->all(ValidationRule::class) as $rule) {
-            if ($rule instanceof Present && $rules->hasType(RequiringRule::class)) {
-                $rules->removeType(RequiringRule::class);
-            }
+        $property
+            ->attributes
+            ->filter(fn (object $attribute) => $attribute instanceof ValidationRule)
+            ->each(function (ValidationRule $rule) use ($rules) {
+                if ($rule instanceof Present && $rules->hasType(RequiringRule::class)) {
+                    $rules->removeType(RequiringRule::class);
+                }
 
-            if ($rule instanceof RequiringRule && $rules->hasType(Sometimes::class)) {
-                $rules->removeType(Sometimes::class);
-            }
+                if ($rule instanceof RequiringRule && $rules->hasType(Sometimes::class)) {
+                    $rules->removeType(Sometimes::class);
+                }
 
-            $rules->add(
-                ...$this->rulesDenormalizer->execute($rule)
-            );
-        }
+                $rules->add(
+                    ...$this->rulesDenormalizer->execute($rule)
+                );
+            });
 
         return $rules;
     }

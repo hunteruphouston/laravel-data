@@ -155,7 +155,7 @@ class DataCollectableFromSomethingResolver
             return [];
         }
 
-        throw new Exception("Unable to normalize items in {$dataClass}");
+        throw new Exception('Unable to normalize items');
     }
 
     protected function normalizeToArray(
