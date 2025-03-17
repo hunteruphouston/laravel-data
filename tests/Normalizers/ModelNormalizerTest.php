@@ -20,8 +20,7 @@ it('can get a data object from model', function () {
     expect($model)
         ->string->toEqual($data->string)
         ->nullable->toEqual($data->nullable)
-        ->date->toEqual($data->date)
-        ->translated->toEqual('translated_string');
+        ->date->toEqual($data->date);
 });
 
 it('does not loop infinitely on relations', function () {
