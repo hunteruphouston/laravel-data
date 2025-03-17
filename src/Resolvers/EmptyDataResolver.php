@@ -15,7 +15,7 @@ class EmptyDataResolver
     {
     }
 
-    public function execute(string $class, array $extra = [], mixed $defaultReturnValue = null): array
+    public function execute(string $class, array $extra = []): array
     {
         $dataClass = $this->dataConfig->getDataClass($class);
 
@@ -27,19 +27,19 @@ class EmptyDataResolver
             if ($property->hasDefaultValue) {
                 $payload[$name] = $property->defaultValue;
             } else {
-                $payload[$name] = $extra[$property->name] ?? $this->getValueForProperty($property, $defaultReturnValue);
+                $payload[$name] = $extra[$property->name] ?? $this->getValueForProperty($property);
             }
         }
 
         return $payload;
     }
 
-    protected function getValueForProperty(DataProperty $property, mixed $defaultReturnValue = null): mixed
+    protected function getValueForProperty(DataProperty $property): ?array
     {
         $propertyType = $property->type;
 
         if ($propertyType->isMixed) {
-            return $defaultReturnValue;
+            return null;
         }
 
         if ($propertyType->type instanceof CombinationType && count($propertyType->type->types) > 1) {
@@ -67,6 +67,6 @@ class EmptyDataResolver
             return [];
         }
 
-        return $defaultReturnValue;
+        return null;
     }
 }
