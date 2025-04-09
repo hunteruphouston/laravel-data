@@ -1,6 +1,6 @@
 ---
 title: Injecting property values
-weight: 12
+weight: 11
 ---
 
 When creating a data object, it is possible to inject values into properties from all kinds of sources like route

@@ -1,6 +1,6 @@
 ---
 title: From a model
-weight: 11
+weight: 10
 ---
 
 It is possible to create a data object from a model, let's say we have the following model:

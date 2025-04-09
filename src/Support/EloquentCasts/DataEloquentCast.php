@@ -84,8 +84,6 @@ class DataEloquentCast implements CastsAttributes
 
     protected function isAbstractClassCast(): bool
     {
-        $dataClass = $this->dataConfig->getDataClass($this->dataClass);
-
-        return $dataClass->isAbstract && ! $dataClass->propertyMorphable;
+        return $this->dataConfig->getDataClass($this->dataClass)->isAbstract;
     }
 }

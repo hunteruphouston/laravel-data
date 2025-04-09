@@ -155,19 +155,14 @@ class DataValidationAsserter
 
     private function pipePayload(array $payload): array
     {
-        $pipeline = app(DataPipeline::class)
+        $properties = app(DataPipeline::class)
             ->normalizer(ArrayNormalizer::class)
             ->into($this->dataClass)
             ->through(MapPropertiesDataPipe::class)
             ->through(ValidatePropertiesDataPipe::class)
-            ->resolve();
+            ->resolve()
+            ->execute($payload, CreationContextFactory::createFromConfig($this->dataClass)->get());
 
-        $normalizedProperties = $pipeline->normalize($payload);
-
-        return $pipeline->runPipelineOnNormalizedValue(
-            $payload,
-            $normalizedProperties,
-            CreationContextFactory::createFromConfig($this->dataClass)->get()
-        );
+        return $properties;
     }
 }
