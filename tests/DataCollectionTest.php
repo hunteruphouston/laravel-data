@@ -256,16 +256,27 @@ it('does not mutate wrapped paginators during transformation', function () {
     ], perPage: 15);
 
     $collection = SimpleData::collect($paginatorOfSimpleData, PaginatedDataCollection::class);
-
     $expect = [
-        ['string' => 'A'],
-        ['string' => 'B'],
-
+        'data' => [
+            ['string' => 'A'],
+            ['string' => 'B'],
+        ],
+        'links' => [],
+        'meta' => [
+            'current_page' => 1,
+            'first_page_url' => '/?page=1',
+            'from' => 1,
+            'next_page_url' => null,
+            'path' => '/',
+            'per_page' => 15,
+            'prev_page_url' => null,
+            'to' => 2,
+        ],
     ];
 
     // Perform the transformation twice, the second should not throw
-    expect($collection->toArray()['data'])->toBe($expect);
-    expect($collection->toArray()['data'])->toBe($expect);
+    expect($collection->toArray())->toBe($expect);
+    expect($collection->toArray())->toBe($expect);
 });
 
 it('it can include lazy items through a paginated data collection', function () {

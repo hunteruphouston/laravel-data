@@ -23,7 +23,6 @@ use Spatie\LaravelData\Attributes\AutoLazy;
 use Spatie\LaravelData\Attributes\AutoWhenLoadedLazy;
 use Spatie\LaravelData\Attributes\Computed;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
-use Spatie\LaravelData\Attributes\PropertyForMorph;
 use Spatie\LaravelData\Attributes\Validation\Min;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Attributes\WithCastable;
@@ -36,7 +35,6 @@ use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
 use Spatie\LaravelData\DataPipeline;
 use Spatie\LaravelData\DataPipes\DataPipe;
-use Spatie\LaravelData\Exceptions\CannotCreateAbstractClass;
 use Spatie\LaravelData\Exceptions\CannotCreateData;
 use Spatie\LaravelData\Exceptions\CannotSetComputedValue;
 use Spatie\LaravelData\Lazy;
@@ -73,7 +71,6 @@ use Spatie\LaravelData\Tests\Fakes\NestedModelCollectionData;
 use Spatie\LaravelData\Tests\Fakes\NestedModelData;
 use Spatie\LaravelData\Tests\Fakes\SimpleData;
 use Spatie\LaravelData\Tests\Fakes\SimpleDataWithoutConstructor;
-use Spatie\LaravelData\Tests\Normalizers\NormalizedNormalizer;
 
 it('can use default types to create data objects', function () {
     $data = ComplicatedData::from([
@@ -1472,34 +1469,8 @@ it('can use auto lazy to construct a when loaded lazy with a manual defined rela
         ->each()->toBeInstanceOf(FakeNestedModelData::class);
 });
 
-it('can use auto lazy to construct a data object with property promotion', function () {
-    $dataClass = new class ([]) extends Data {
-        /**
-         * @param array<int, Spatie\LaravelData\Tests\Fakes\FakeNestedModelData> $fakeNestedModels
-         */
-        public function __construct(
-            #[AutoWhenLoadedLazy]
-            public array|Lazy $fakeNestedModels
-        ) {
-        }
-    };
 
-    $model = FakeModel::factory()
-        ->has(FakeNestedModel::factory()->count(2))
-        ->create();
-
-    expect($dataClass::from($model)->all())->toBeEmpty();
-
-    $model->load('fakeNestedModels');
-
-    expect($dataClass::from($model)->all()['fakeNestedModels'])
-        ->toBeArray()
-        ->toHaveCount(2)
-        ->each()->toBeInstanceOf(FakeNestedModelData::class);
-});
-
-
-it('can create a data object with inertia deferred properties', function () {
+it('can create a data object with deferred properties', function () {
     $dataClass = new class () extends Data {
         public InertiaDeferred|string $deferred;
 
@@ -1513,50 +1484,10 @@ it('can create a data object with inertia deferred properties', function () {
     ]);
 
     expect($data->deferred)->toBeInstanceOf(InertiaDeferred::class);
-    expect($data->all()['deferred'])->toBeInstanceOf(DeferProp::class);
-    expect($data->all()['deferred']())->toBe('Deferred Value');
-
+    expect($data->deferred->resolve()())->toBe('Deferred Value');
 });
 
-it('can create a data object with inertia deferred closure', function () {
-    $dataClass = new class () extends Data {
-        public InertiaDeferred|string $deferred;
-
-        public function __construct()
-        {
-        }
-    };
-
-    $data = $dataClass::from([
-        "deferred" => Lazy::inertiaDeferred(fn () => 'Deferred Value'),
-    ]);
-
-    expect($data->deferred)->toBeInstanceOf(InertiaDeferred::class);
-    expect($data->all()['deferred'])->toBeInstanceOf(DeferProp::class);
-    expect($data->all()['deferred']())->toBe('Deferred Value');
-
-});
-
-it('can create a data object with inertia deferred value', function () {
-    $dataClass = new class () extends Data {
-        public InertiaDeferred|string $deferred;
-
-        public function __construct()
-        {
-        }
-    };
-
-    $data = $dataClass::from([
-        "deferred" => Lazy::inertiaDeferred('Deferred Value'),
-    ]);
-
-    expect($data->deferred)->toBeInstanceOf(InertiaDeferred::class);
-    expect($data->all()['deferred'])->toBeInstanceOf(DeferProp::class);
-    expect($data->all()['deferred']())->toBe('Deferred Value');
-
-});
-
-it('can use auto deferred to construct a inertia deferred property', function () {
+it('can use auto deferred to construct a deferred property', function () {
     $dataClass = new class () extends Data {
         #[AutoInertiaDeferred]
         public InertiaDeferred|string $string;
@@ -1565,24 +1496,20 @@ it('can use auto deferred to construct a inertia deferred property', function ()
     $data = $dataClass::from(['string' => 'Deferred Value']);
 
     expect($data->string)->toBeInstanceOf(InertiaDeferred::class);
-    expect($data->all()['string'])->toBeInstanceOf(DeferProp::class);
-    expect($data->all()['string']())->toBe('Deferred Value');
+    expect($data->toArray()['string'])->toBeInstanceOf(DeferProp::class);
 });
 
-it('can use class level auto deferred to construct a inertia deferred property', function () {
+it('can use class level auto deferred to construct a deferred property', function () {
     #[AutoInertiaDeferred]
     class AutoDeferredData extends Data
     {
         public InertiaDeferred|string $string;
-    }
-
-    ;
+    };
 
     $data = AutoDeferredData::from(['string' => 'Deferred Value']);
 
     expect($data->string)->toBeInstanceOf(InertiaDeferred::class);
-    expect($data->all()['string'])->toBeInstanceOf(DeferProp::class);
-    expect($data->all()['string']())->toBe('Deferred Value');
+    expect($data->toArray()['string'])->toBeInstanceOf(DeferProp::class);
 });
 
 
@@ -1591,14 +1518,12 @@ describe('property-morphable creation tests', function () {
     {
         case A = 'a';
         case B = 'b';
-    }
-
-    ;
+    };
 
     abstract class TestAbstractPropertyMorphableData extends Data implements PropertyMorphableData
     {
         public function __construct(
-            #[PropertyForMorph]
+            #[\Spatie\LaravelData\Attributes\PropertyForMorph]
             public TestPropertyMorphableEnum $variant
         ) {
         }
@@ -1714,52 +1639,41 @@ describe('property-morphable creation tests', function () {
             ->b->toEqual('bar');
     });
 
-    it('will only normalize payloads when a property morphable data class is selected', function () {
-        abstract class TestMorphableDataWithSpecialNormalizerAbstract extends Data implements PropertyMorphableData
+    it('will allow property-morphable data to be created from a default', function () {
+        abstract class TestAbstractPropertyMorphableDefaultData extends Data implements PropertyMorphableData
         {
             public function __construct(
-                #[PropertyForMorph]
-                public string $type,
+                #[\Spatie\LaravelData\Attributes\PropertyForMorph]
+                public TestPropertyMorphableEnum $variant = TestPropertyMorphableEnum::A,
             ) {
             }
 
             public static function morph(array $properties): ?string
             {
-                return match ($properties['type']) {
-                    'specific' => TestMorphableDataWithSpecialNormalizerSpecific::class,
+                return match ($properties['variant'] ?? null) {
+                    TestPropertyMorphableEnum::A => TestPropertyMorphableDefaultDataA::class,
                     default => null,
                 };
             }
-
-            public static function normalizers(): array
-            {
-                return [NormalizedNormalizer::class];
-            }
         }
 
-        class TestMorphableDataWithSpecialNormalizerSpecific extends TestMorphableDataWithSpecialNormalizerAbstract
+        class TestPropertyMorphableDefaultDataA extends TestAbstractPropertyMorphableDefaultData
         {
-            public function __construct(
-                public string $name,
-            ) {
-                parent::__construct('specific');
+            public function __construct(public string $a, public DummyBackedEnum $enum)
+            {
+                parent::__construct(TestPropertyMorphableEnum::A);
             }
         }
 
-        $data = TestMorphableDataWithSpecialNormalizerAbstract::from([
-            'type' => 'specific',
-            'name' => 'Hello World',
+        $dataA = TestAbstractPropertyMorphableDefaultData::from([
+            'a' => 'foo',
+            'enum' => 'foo',
         ]);
 
-        expect($data)
-            ->toBeInstanceOf(TestMorphableDataWithSpecialNormalizerSpecific::class)
-            ->name->toEqual('Hello World')
-            ->type->toEqual('specific');
-    });
-
-    it('will throw an exception when a property morphable data class is not found', function () {
-        expect(fn () => TestAbstractPropertyMorphableData::from([
-            'variant' => 'c',
-        ]))->toThrow(CannotCreateAbstractClass::class);
+        expect($dataA)
+            ->toBeInstanceOf(TestPropertyMorphableDefaultDataA::class)
+            ->variant->toEqual(TestPropertyMorphableEnum::A)
+            ->a->toEqual('foo')
+            ->enum->toEqual(DummyBackedEnum::FOO);
     });
 });

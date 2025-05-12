@@ -4,7 +4,6 @@ namespace Spatie\LaravelData\DataPipes;
 
 use Illuminate\Database\Eloquent\Model;
 use Spatie\LaravelData\Attributes\AutoWhenLoadedLazy;
-use Spatie\LaravelData\Lazy;
 use Spatie\LaravelData\Optional;
 use Spatie\LaravelData\Support\Creation\CreationContext;
 use Spatie\LaravelData\Support\DataClass;
@@ -36,9 +35,11 @@ class DefaultValuesDataPipe implements DataPipe
 
             if ($property->autoLazy
                 && $property->autoLazy instanceof AutoWhenLoadedLazy
+                && $property->autoLazy->relation !== null
                 && $payload instanceof Model
+                && $payload->relationLoaded($property->autoLazy->relation)
             ) {
-                $properties[$name] = 'tbd'; // will be populated in cast pipe later on with the auto lazy value
+                $properties[$name] = $payload->getRelation($property->autoLazy->relation);
             }
 
             if ($property->type->isNullable) {

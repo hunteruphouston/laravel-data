@@ -9,11 +9,9 @@ class InertiaDeferred extends ConditionalLazy
     public function __construct(
         mixed $value,
     ) {
-        $callback = match (true) {
-            $value instanceof DeferProp => fn () => $value(),
-            is_callable($value) => $value,
-            default => fn () => $value,
-        };
+        $callback = is_a($value, DeferProp::class)
+            ? fn () => $value()
+            : fn () => new DeferProp($value);
 
         parent::__construct(fn () => true, $callback);
     }
