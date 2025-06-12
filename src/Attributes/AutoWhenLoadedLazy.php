@@ -12,21 +12,16 @@ use Spatie\LaravelData\Support\Lazy\ConditionalLazy;
 class AutoWhenLoadedLazy extends AutoLazy
 {
     public function __construct(
-        protected ?string $relation = null,
+        public ?string $relation = null,
     ) {
     }
 
     public function build(Closure $castValue, mixed $payload, DataProperty $property, mixed $value): ConditionalLazy
     {
-        $relation = $this->forRelation($property);
+        $relation = $this->relation ?? $property->name;
 
         return Lazy::when(fn () => $payload->relationLoaded($relation), fn () => $castValue(
             $payload->getRelation($relation)
         ));
-    }
-
-    public function forRelation(DataProperty $property): ?string
-    {
-        return $this->relation ?? $property->name;
     }
 }
