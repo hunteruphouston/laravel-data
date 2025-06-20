@@ -19,24 +19,18 @@ class EnumCast implements Cast, IterableItemCast
     {
         return $this->castValue(
             $this->type ?? $property->type->type->findAcceptedTypeForBaseType(BackedEnum::class),
-            $value,
-            $property->name,
+            $value
         );
     }
 
     public function castIterableItem(DataProperty $property, mixed $value, array $properties, CreationContext $context): BackedEnum|Uncastable
     {
-        return $this->castValue(
-            $property->type->iterableItemType,
-            $value,
-            $property->name,
-        );
+        return $this->castValue($property->type->iterableItemType, $value);
     }
 
     protected function castValue(
         ?string $type,
-        mixed $value,
-        string $propertyName
+        mixed $value
     ): BackedEnum|Uncastable {
         if ($type === null) {
             return Uncastable::create();
@@ -50,7 +44,7 @@ class EnumCast implements Cast, IterableItemCast
         try {
             return $type::from($value);
         } catch (Throwable $e) {
-            throw CannotCastEnum::create($type, $value, $propertyName);
+            throw CannotCastEnum::create($type, $value);
         }
     }
 }
