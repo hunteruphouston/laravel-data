@@ -3,8 +3,9 @@
 namespace Spatie\LaravelData\Support\Validation\References;
 
 use Spatie\LaravelData\Exceptions\CannotResolveRouteParameterReference;
+use Stringable;
 
-class RouteParameterReference implements ExternalReference
+class RouteParameterReference implements Stringable
 {
     public function __construct(
         public readonly string $routeParameter,
@@ -36,5 +37,10 @@ class RouteParameterReference implements ExternalReference
         }
 
         return $value;
+    }
+
+    public function __toString(): string
+    {
+        return $this->getValue();
     }
 }

@@ -78,11 +78,9 @@ the model:
 ```php
 class Artist extends Model
 {
-    protected function fullName(): Attribute
+    public function getFullNameAttribute(): string
     {
-        return Attribute::make(
-            get: fn () => $this->first_name . ' ' . $this->last_name,
-        );
+        return $this->first_name . ' ' . $this->last_name;
     }
 }
 ```

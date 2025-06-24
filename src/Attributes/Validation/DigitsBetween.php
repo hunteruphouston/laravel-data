@@ -3,12 +3,12 @@
 namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
-use Spatie\LaravelData\Support\Validation\References\ExternalReference;
+use Spatie\LaravelData\Support\Validation\References\RouteParameterReference;
 
 #[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 class DigitsBetween extends StringValidationAttribute
 {
-    public function __construct(protected int|ExternalReference $min, protected int|ExternalReference $max)
+    public function __construct(protected int|RouteParameterReference $min, protected int|RouteParameterReference $max)
     {
     }
 

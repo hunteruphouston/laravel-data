@@ -4,14 +4,14 @@ namespace Spatie\LaravelData\Attributes\Validation;
 
 use Attribute;
 use Illuminate\Support\Arr;
-use Spatie\LaravelData\Support\Validation\References\ExternalReference;
+use Spatie\LaravelData\Support\Validation\References\RouteParameterReference;
 
 #[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 class Mimes extends StringValidationAttribute
 {
     protected array $mimes;
 
-    public function __construct(string|array|ExternalReference ...$mimes)
+    public function __construct(string|array|RouteParameterReference ...$mimes)
     {
         $this->mimes = Arr::flatten($mimes);
     }
