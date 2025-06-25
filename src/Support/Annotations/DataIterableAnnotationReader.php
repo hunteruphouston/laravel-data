@@ -50,19 +50,19 @@ class DataIterableAnnotationReader
         $comment = str_replace('?', '', $comment);
 
         $kindPattern = '(?:@property|@var|@param)\s*';
-        $fqsenPattern = '[\\\\\\p{L}0-9_\|]+';
-        $typesPattern = '[\\\\\\p{L}0-9_\\|\\[\\]]+';
+        $fqsenPattern = '[\\\\a-z0-9_\|]+';
+        $typesPattern = '[\\\\a-z0-9_\\|\\[\\]]+';
         $keyPattern = '(?<key>int|string|int\|string|string\|int|array-key)';
-        $parameterPattern = '\s*\$?(?<parameter>[\\p{L}0-9_]+)?';
+        $parameterPattern = '\s*\$?(?<parameter>[a-z0-9_]+)?';
 
         preg_match_all(
-            "/{$kindPattern}(?<types>{$typesPattern}){$parameterPattern}/ui",
+            "/{$kindPattern}(?<types>{$typesPattern}){$parameterPattern}/i",
             $comment,
             $arrayMatches,
         );
 
         preg_match_all(
-            "/{$kindPattern}(?<collectionClass>{$fqsenPattern})<(?:{$keyPattern}\s*?,\s*?)?(?<dataClass>{$fqsenPattern})>(?:{$typesPattern})*{$parameterPattern}/ui",
+            "/{$kindPattern}(?<collectionClass>{$fqsenPattern})<(?:{$keyPattern}\s*?,\s*?)?(?<dataClass>{$fqsenPattern})>(?:{$typesPattern})*{$parameterPattern}/i",
             $comment,
             $collectionMatches,
         );
