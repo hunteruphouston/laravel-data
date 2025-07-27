@@ -38,9 +38,9 @@ abstract class Lazy
         return new InertiaLazy($value);
     }
 
-    public static function inertiaDeferred(mixed $value, ?string $group = null): InertiaDeferred
+    public static function inertiaDeferred(mixed $value): InertiaDeferred
     {
-        return new InertiaDeferred($value, $group);
+        return new InertiaDeferred($value);
     }
 
     public static function closure(Closure $closure): ClosureLazy
