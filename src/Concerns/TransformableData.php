@@ -40,13 +40,13 @@ trait TransformableData
         return $resolver->execute($this, $transformationContext);
     }
 
-    /** @return array<array-key, mixed> */
+    /** @return array<string, mixed> */
     public function all(): array
     {
         return $this->transform(TransformationContextFactory::create()->withValueTransformation(false));
     }
 
-    /** @return array<array-key, mixed> */
+    /** @return array<string, mixed> */
     public function toArray(): array
     {
         return $this->transform();
@@ -57,7 +57,7 @@ trait TransformableData
         return json_encode($this->transform(), $options);
     }
 
-    /** @return array<array-key, mixed> */
+    /** @return array<string, mixed> */
     public function jsonSerialize(): array
     {
         return $this->transform();
