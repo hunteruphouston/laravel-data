@@ -28,24 +28,11 @@ class BuiltinTypeCast implements Cast, IterableItemCast
     protected function runCast(mixed $value): mixed
     {
         return match ($this->type) {
-            'bool' => $this->castToBool($value),
+            'bool' => (bool) $value,
             'int' => (int) $value,
             'float' => (float) $value,
             'array' => (array) $value,
             'string' => (string) $value,
         };
-    }
-
-    protected function castToBool(mixed $value): bool
-    {
-        if (is_string($value)) {
-            return match (strtolower($value)) {
-                'true' => true,
-                'false' => false,
-                default => (bool) $value,
-            };
-        }
-
-        return (bool) $value;
     }
 }
