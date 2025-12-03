@@ -61,13 +61,13 @@ class DataMorphClassResolver
                 }
             }
 
-            if ($found === false && $dataProperty->hasDefaultValue) {
+            if ($dataProperty->hasDefaultValue) {
                 $morphProperties[$dataProperty->name] = $this->normalizeValue(
                     $dataProperty,
                     $dataProperty->defaultValue,
                 );
 
-                $found = true;
+                continue;
             }
 
             if ($found === false) {
